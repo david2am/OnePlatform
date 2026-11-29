@@ -17,12 +17,14 @@ public sealed record RoutingNumber
   public static Result<RoutingNumber> Create(string value)
   {
     if (string.IsNullOrWhiteSpace(value))
-      return Result.Failure<RoutingNumber>(RoutingNumberErrors.Required);
+        return Result.Failure<RoutingNumber>(RoutingNumberErrors.Required);
 
-    if (!IsValidRoutingNumber(value))
-      return Result.Failure<RoutingNumber>(RoutingNumberErrors.Invalid);
-  
-    return Result.Success<RoutingNumber>(new(value.Trim()));
+    var normalized = value.Trim();
+
+    if (!IsValidRoutingNumber(normalized))
+        return Result.Failure<RoutingNumber>(RoutingNumberErrors.Invalid);
+
+    return Result.Success(new RoutingNumber(normalized));
   }
 
   // ABA checksum: 3*(d1+d4+d7) + 7*(d2+d5+d8) + 1*(d3+d6+d9) must be divisible by 10

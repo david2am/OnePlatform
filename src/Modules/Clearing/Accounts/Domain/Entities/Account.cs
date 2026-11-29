@@ -10,7 +10,7 @@ namespace OnePlatform.Clearing.Accounts.Domain.Entities;
 public sealed class Account : AggregateRoot<AccountId>
 {
   public InstitutionId InstitutionId { get; private set; }
-  public string AccountNumber { get; private set; } = string.Empty;
+  public AccountNumber AccountNumber { get; private set; }
   public Currency Currency { get; private set; }
   public DateTimeOffset OpenedAt { get; private set; }
   public AccountStatus Status { get; private set; }
@@ -19,12 +19,13 @@ public sealed class Account : AggregateRoot<AccountId>
   {
     InstitutionId = null!;
     Currency = null!;
+    AccountNumber = null!;
   }
 
   private Account(
     AccountId id,
     InstitutionId institutionId,
-    string accountNumber,
+    AccountNumber accountNumber,
     Currency currency,
     DateTimeOffset openedAt
   ) : base(id)
@@ -37,16 +38,16 @@ public sealed class Account : AggregateRoot<AccountId>
   }
 
   public static Result<Account> Open(
-    InstitutionId institutionId,
-    string accountNumber,
+    InstitutionId institutionId, // TODO: validation: institution should be a member
+    AccountNumber accountNumber,
     Currency currency,
     DateTimeOffset openedAt)
   {
     if (institutionId is null)
       return Result.Failure<Account>(AccountErrors.InstitutionRequired);
 
-    if (!IsValidAccountNumber(accountNumber))
-      return Result.Failure<Account>(AccountErrors.InvalidAccountNumber);
+    if (accountNumber is null)
+      return Result.Failure<Account>(AccountErrors.RequiredAccountNumber);
     
     if (currency is null)
       return Result.Failure<Account>(AccountErrors.CurrencyRequired);
@@ -111,8 +112,8 @@ public static class AccountErrors
   public static readonly Error InstitutionRequired = new(
     "Account.InstitutionRequired", "Institution id is required.");
 
-  public static readonly Error InvalidAccountNumber = new(
-    "Account.InvalidAccountNumber",
+  public static readonly Error RequiredAccountNumber = new(
+    "Account.RequiredAccountNumber",
     "Account number must contain 1 to 17 digits.");
   
   public static readonly Error CurrencyRequired = new(
