@@ -1,8 +1,9 @@
 
-using InstitutionIdVo = OnePlatform.Clearing.Institutions.Domain.ValueObjects.InstitutionId;
-using CurrencyVo = OnePlatform.Clearing.Shared.Domain.ValueObjects.Currency;
 using OnePlatform.Clearing.Shared.Domain.Exceptions;
 using OnePlatform.Clearing.Accounts.Application.Commands;
+using AccountNumberVo = OnePlatform.Clearing.Accounts.Domain.ValueObjects.AccountNumber;
+using CurrencyVo = OnePlatform.Clearing.Shared.Domain.ValueObjects.Currency;
+using InstitutionIdVo = OnePlatform.Clearing.Institutions.Domain.ValueObjects.InstitutionId;
 
 namespace OnePlatform.Api.Accounts;
 
@@ -21,10 +22,14 @@ public sealed record OpenAccountRequest(
     var currencyResult = CurrencyVo.Create(Currency);
     if (currencyResult.IsFailure)
       return Result.Failure<OpenAccountCommand>(currencyResult.Error);
+    
+    var accountNumberResult = AccountNumberVo.Create(AccountNumber);
+    if (accountNumberResult.IsFailure)
+      return Result.Failure<OpenAccountCommand>(accountNumberResult.Error);
 
     var command = new OpenAccountCommand(
       institutionIdResult.Value,
-      AccountNumber,
+      accountNumberResult.Value,
       currencyResult.Value
     );
     return Result.Success(command);

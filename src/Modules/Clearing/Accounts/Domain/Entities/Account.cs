@@ -41,7 +41,8 @@ public sealed class Account : AggregateRoot<AccountId>
     InstitutionId institutionId, // TODO: validation: institution should be a member
     AccountNumber accountNumber,
     Currency currency,
-    DateTimeOffset openedAt)
+    DateTimeOffset openedAt,
+    DateTimeOffset now)
   {
     if (institutionId is null)
       return Result.Failure<Account>(AccountErrors.InstitutionRequired);
@@ -51,6 +52,12 @@ public sealed class Account : AggregateRoot<AccountId>
     
     if (currency is null)
       return Result.Failure<Account>(AccountErrors.CurrencyRequired);
+
+    if (openedAt == default)
+      return Result.Failure<Account>(AccountErrors.OpenedAtRequired);
+
+    if (openedAt > now)
+      return Result.Failure<Account>(AccountErrors.OpenedAtInFuture);
 
     return Result.Success(
       new Account(
@@ -100,11 +107,6 @@ public sealed class Account : AggregateRoot<AccountId>
     Status = AccountStatus.Closed;
     return Result.Success();
   }
-
-  private static bool IsValidAccountNumber(string? value)
-  => !string.IsNullOrEmpty(value)
-      && value.Length <= 17
-      && value.All(char.IsAsciiDigit);
 }
 
 public static class AccountErrors
@@ -132,4 +134,11 @@ public static class AccountErrors
   public static readonly Error BalanceNotZero = new(
     "Account.BalanceNotZero",
     "An account can only be closed when its balance is zero.");
+
+  public static readonly Error OpenedAtRequired = new(
+    "Account.OpenedAtRequired",
+    "The opening date must be provided.");
+  public static readonly Error OpenedAtInFuture = new(
+    "Account.OpenedAtInFuture",
+    "The opening date cannot be in the future.");
 }
