@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using OnePlatform.Clearing.Payments.Domain.Entities;
 using OnePlatform.Clearing.Payments.Domain.ValueObjects;
+using OnePlatform.Clearing.Shared.Domain.ValueObjects;
 
 namespace OnePlatform.Clearing.Payments.Infrastructure.Persistence.SqlServer.Configurations;
 
@@ -66,7 +67,7 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
                 .HasMaxLength(200)
                 .IsRequired();
 
-            debtor.Property(d => d.AccountNumber)
+            debtor.Property(d => d.PartyAccountNumber)
                 .HasColumnName("DebtorAccountNumber")
                 .HasMaxLength(50)
                 .IsRequired();
@@ -87,7 +88,7 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
                 .HasMaxLength(200)
                 .IsRequired();
 
-            creditor.Property(c => c.AccountNumber)
+            creditor.Property(c => c.PartyAccountNumber)
                 .HasColumnName("CreditorAccountNumber")
                 .HasMaxLength(50)
                 .IsRequired();

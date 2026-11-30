@@ -5,7 +5,7 @@ using OnePlatform.Clearing.Institutions.Domain.Entities;
 using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
 using OnePlatform.Clearing.Shared.Domain.ValueObjects;
 
-namespace OnePlatform.Clearing.Institutions.Infrastructure.Persistence.SqlServer;
+namespace OnePlatform.Clearing.Institutions.Infrastructure.Persistence.SqlServer.Configurations;
 
 public sealed class InstitutionConfiguration
     : IEntityTypeConfiguration<Institution>
@@ -26,9 +26,6 @@ public sealed class InstitutionConfiguration
                .IsRequired();
 
         builder.Property(i => i.Name)
-               .HasConversion(
-                   name => name.Value,
-                   value => Name.Create(value).Value)
                .HasMaxLength(200)
                .IsRequired();
 

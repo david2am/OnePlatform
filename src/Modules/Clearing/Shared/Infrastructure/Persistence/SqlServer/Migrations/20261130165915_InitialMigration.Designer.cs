@@ -12,8 +12,8 @@ using OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer;
 namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migrations
 {
     [DbContext(typeof(ClearingDbContext))]
-    [Migration("20261127140937_InitialCreate")]
-    partial class InitialCreate
+    [Migration("20261130165915_InitialMigration")]
+    partial class InitialMigration
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -285,12 +285,6 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
                             b1.Property<Guid>("PaymentId")
                                 .HasColumnType("uniqueidentifier");
 
-                            b1.Property<string>("AccountNumber")
-                                .IsRequired()
-                                .HasMaxLength(50)
-                                .HasColumnType("nvarchar(50)")
-                                .HasColumnName("CreditorAccountNumber");
-
                             b1.Property<Guid>("InstitutionId")
                                 .HasColumnType("uniqueidentifier")
                                 .HasColumnName("CreditorInstitutionId");
@@ -300,6 +294,12 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
                                 .HasMaxLength(200)
                                 .HasColumnType("nvarchar(200)")
                                 .HasColumnName("CreditorName");
+
+                            b1.Property<string>("PartyAccountNumber")
+                                .IsRequired()
+                                .HasMaxLength(50)
+                                .HasColumnType("nvarchar(50)")
+                                .HasColumnName("CreditorAccountNumber");
 
                             b1.HasKey("PaymentId");
 
@@ -314,12 +314,6 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
                             b1.Property<Guid>("PaymentId")
                                 .HasColumnType("uniqueidentifier");
 
-                            b1.Property<string>("AccountNumber")
-                                .IsRequired()
-                                .HasMaxLength(50)
-                                .HasColumnType("nvarchar(50)")
-                                .HasColumnName("DebtorAccountNumber");
-
                             b1.Property<Guid>("InstitutionId")
                                 .HasColumnType("uniqueidentifier")
                                 .HasColumnName("DebtorInstitutionId");
@@ -329,6 +323,12 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
                                 .HasMaxLength(200)
                                 .HasColumnType("nvarchar(200)")
                                 .HasColumnName("DebtorName");
+
+                            b1.Property<string>("PartyAccountNumber")
+                                .IsRequired()
+                                .HasMaxLength(50)
+                                .HasColumnType("nvarchar(50)")
+                                .HasColumnName("DebtorAccountNumber");
 
                             b1.HasKey("PaymentId");
 

@@ -65,10 +65,22 @@ public sealed record ReceivePaymentRequest(
             return Result.Failure<ReceivePaymentCommand>(
                 senderInstitutionIdResult.Error
             );
+        
+        var debtorAccountNumberResult = PartyAccountNumber.Create(DebtorAccountNumber);
+        if (debtorAccountNumberResult.IsFailure)
+            return Result.Failure<ReceivePaymentCommand>(
+                debtorAccountNumberResult.Error
+            );
+        
+        var debtorNameResult = Name.Create(DebtorName);
+        if (debtorNameResult.IsFailure)
+            return Result.Failure<ReceivePaymentCommand>(
+                debtorNameResult.Error
+            );
 
         var debtorResult = PaymentParty.Create(
-            DebtorAccountNumber,
-            DebtorName,
+            debtorAccountNumberResult.Value,
+            debtorNameResult.Value,
             DebtorInstitutionId
         );
 
@@ -76,9 +88,21 @@ public sealed record ReceivePaymentRequest(
             return Result.Failure<ReceivePaymentCommand>(
                 debtorResult.Error);
 
+        var creditorAccountNumberResult = PartyAccountNumber.Create(CreditorAccountNumber);
+        if (creditorAccountNumberResult.IsFailure)
+            return Result.Failure<ReceivePaymentCommand>(
+                creditorAccountNumberResult.Error
+            );
+        
+        var creditorNameResult = Name.Create(CreditorName);
+        if (creditorNameResult.IsFailure)
+            return Result.Failure<ReceivePaymentCommand>(
+                creditorNameResult.Error
+            );
+
         var creditorResult = PaymentParty.Create(
-            CreditorAccountNumber,
-            CreditorName,
+            creditorAccountNumberResult.Value,
+            creditorNameResult.Value,
             CreditorInstitutionId
         );
 

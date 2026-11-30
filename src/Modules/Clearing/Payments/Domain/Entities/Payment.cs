@@ -114,7 +114,7 @@ public sealed class Payment : AggregateRoot<PaymentId>
     if (debtor is null || creditor is null)
       return Result.Failure<Payment>(PaymentErrors.PartyRequired);
 
-    if (debtor.InstitutionId == creditor.InstitutionId && debtor.AccountNumber == creditor.AccountNumber)
+    if (debtor.InstitutionId == creditor.InstitutionId && debtor.PartyAccountNumber == creditor.PartyAccountNumber)
       return Result.Failure<Payment>(PaymentErrors.SameAccount);
     
     if (debtor.InstitutionId == creditor.InstitutionId)
