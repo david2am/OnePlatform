@@ -31,6 +31,7 @@ public sealed class OpenAccountCommandHandler
       command.InstitutionId,
       command.AccountNumber,
       command.Currency,
+      openedAt,
       openedAt
     );
 
