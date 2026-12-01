@@ -119,7 +119,8 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         // Participants
         builder.HasMany(p => p.Participants)
             .WithOne()
-            .HasForeignKey(p => p.PaymentId)
+            .HasForeignKey("PaymentId")
+            .IsRequired()
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.Navigation(p => p.Participants)

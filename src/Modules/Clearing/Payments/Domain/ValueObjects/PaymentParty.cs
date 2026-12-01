@@ -1,3 +1,4 @@
+using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
 using OnePlatform.Clearing.Shared.Domain.Exceptions;
 using OnePlatform.Clearing.Shared.Domain.ValueObjects;
 
@@ -10,17 +11,18 @@ public sealed record PaymentParty
   // the second one is a business identifier
   public PartyAccountNumber PartyAccountNumber { get; }
   public Name Name { get; }
-  public Guid InstitutionId { get; }
+  public InstitutionId InstitutionId { get; }
 
   private PaymentParty()
   {
     PartyAccountNumber = null!;
     Name = null!;
+    InstitutionId = null!;
   }
   private PaymentParty(
     PartyAccountNumber accountNumber,
     Name name,
-    Guid institutionId)
+    InstitutionId institutionId)
   {
     PartyAccountNumber = accountNumber;
     Name = name;
@@ -30,7 +32,7 @@ public sealed record PaymentParty
   public static Result<PaymentParty> Create(
     PartyAccountNumber accountNumber,
     Name name,
-    Guid institutionId
+    InstitutionId institutionId
   )
   {
     if (accountNumber is null)
@@ -39,7 +41,7 @@ public sealed record PaymentParty
     if (name is null)
       return Result.Failure<PaymentParty>(PartyDetailsErrors.NameRequired);
     
-    if (institutionId == Guid.Empty)
+    if (institutionId is null)
       return Result.Failure<PaymentParty>(PartyDetailsErrors.InstitutionIDRequired);
 
     return Result.Success(

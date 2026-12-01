@@ -9,7 +9,6 @@ namespace OnePlatform.Clearing.Payments.Domain.Entities;
 
 public sealed class Participant : Entity<ParticipantId>
 {
-  public PaymentId PaymentId { get; private set; }
   public InstitutionId InstitutionId { get; private set; }
   public AccountId AccountId { get; private set; }
   public ParticipantRole Role { get; private set; }
@@ -17,13 +16,11 @@ public sealed class Participant : Entity<ParticipantId>
 
   private Participant() : base (null!)
   {
-    PaymentId = null!;
     InstitutionId = null!;
     AccountId = null!;
   }
   private Participant(
     ParticipantId id,
-    PaymentId paymentId,
     InstitutionId institutionId,
     AccountId accountId,
     ParticipantRole role,
@@ -31,25 +28,18 @@ public sealed class Participant : Entity<ParticipantId>
   )
     : base (id)
   {
-    PaymentId = paymentId;
     InstitutionId = institutionId;
     AccountId = accountId;
     Role = role;
     Status = status;
   }
 
-  public static Result<Participant> Add(
-    PaymentId paymentId,
+  public static Result<Participant> Create(
     InstitutionId institutionId,
     AccountId accountId,
     ParticipantRole role
   )
   {
-    if (paymentId.Value == Guid.Empty)
-      return Result.Failure<Participant>(
-          ParticipantErrors.InvalidPaymentId
-      );
-
     if (institutionId.Value == Guid.Empty)
       return Result.Failure<Participant>(
           ParticipantErrors.InvalidInstitutionId
@@ -67,7 +57,6 @@ public sealed class Participant : Entity<ParticipantId>
 
     var participant = new Participant(
       ParticipantId.New(),
-      paymentId,
       institutionId,
       accountId,
       role,
@@ -80,9 +69,6 @@ public sealed class Participant : Entity<ParticipantId>
 
 public static class ParticipantErrors
 {
-  public static readonly Error InvalidPaymentId = new(
-    "Participants.InvalidPaymentId", "Payment id is required.");
-
   public static readonly Error InvalidInstitutionId = new(
     "Participants.InvalidInstitutionId", "Institution id is required.");
 

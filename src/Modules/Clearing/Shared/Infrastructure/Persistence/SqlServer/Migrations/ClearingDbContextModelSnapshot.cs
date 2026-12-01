@@ -121,7 +121,10 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
 
                     b.HasIndex("AccountId", "InstitutionId");
 
-                    b.HasIndex("PaymentId", "InstitutionId")
+                    b.HasIndex("PaymentId", "AccountId")
+                        .IsUnique();
+
+                    b.HasIndex("PaymentId", "InstitutionId", "Role")
                         .IsUnique();
 
                     b.ToTable("Participants", (string)null);

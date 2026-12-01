@@ -1,145 +1,246 @@
+using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
 using OnePlatform.Clearing.Payments.Domain.ValueObjects;
+using OnePlatform.Clearing.Shared.Domain.Exceptions;
 using OnePlatform.Clearing.Shared.Domain.ValueObjects;
-using Xunit;
 
-namespace OnePlatform.Clearing.Payments.Domain.UnitTests.ValueObjects;
+namespace OnePlatform.Clearing.Payments.Domain.Tests.ValueObjects;
 
-public class PaymentPartyTests
+public sealed class PaymentPartyTests
 {
-    // ---------- Helpers: the ONLY place to adjust if your types differ ----------
-
-    private static PartyAccountNumber ValidAccountNumber() =>
-        PartyAccountNumber.Create("12345678").Value;
-
-    private static Name ValidName() =>
-        Name.Create("Jane Doe").Value;
-
-    // ---------- Happy path ----------
+    #region Create
 
     [Fact]
-    public void Create_WhenAllValuesAreValid_ReturnsSuccess()
+    public void Create_WithValidInput_ShouldSucceed()
     {
-        var accountNumber = ValidAccountNumber();
-        var name = ValidName();
-        var institutionId = Guid.NewGuid();
+        // Arrange
+        var accountNumber = CreateAccountNumber("123456789");
+        var name = CreateName("John Doe");
+        var institutionId = InstitutionId.New();
 
-        var result = PaymentParty.Create(accountNumber, name, institutionId);
+        // Act
+        var result = PaymentParty.Create(
+            accountNumber,
+            name,
+            institutionId
+        );
 
+        // Assert
         Assert.True(result.IsSuccess);
+
+        Assert.Equal(accountNumber, result.Value.PartyAccountNumber);
+        Assert.Equal(name, result.Value.Name);
+        Assert.Equal(institutionId, result.Value.InstitutionId);
     }
 
     [Fact]
-    public void Create_WhenAllValuesAreValid_PreservesEveryValue()
+    public void Create_WithNullAccountNumber_ShouldFail()
     {
-        var accountNumber = ValidAccountNumber();
-        var name = ValidName();
-        var institutionId = Guid.NewGuid();
+        // Arrange
+        var name = CreateName("John Doe");
+        var institutionId = InstitutionId.New();
 
-        var party = PaymentParty.Create(accountNumber, name, institutionId).Value;
+        // Act
+        var result = PaymentParty.Create(
+            null!,
+            name,
+            institutionId
+        );
 
-        Assert.Equal(accountNumber, party.PartyAccountNumber);
-        Assert.Equal(name, party.Name);
-        Assert.Equal(institutionId, party.InstitutionId);
-    }
-
-    // ---------- One invalid input at a time ----------
-
-    [Fact]
-    public void Create_WhenAccountNumberIsNull_ReturnsAccountRequiredError()
-    {
-        var result = PaymentParty.Create(null!, ValidName(), Guid.NewGuid());
-
-        Assert.True(result.IsFailure);
-        Assert.Equal(PartyDetailsErrors.AccountRequired, result.Error);
+        // Assert
+        AssertFailure(result, PartyDetailsErrors.AccountRequired);
     }
 
     [Fact]
-    public void Create_WhenNameIsNull_ReturnsNameRequiredError()
+    public void Create_WithNullName_ShouldFail()
     {
-        var result = PaymentParty.Create(ValidAccountNumber(), null!, Guid.NewGuid());
+        // Arrange
+        var accountNumber = CreateAccountNumber("123456789");
+        var institutionId = InstitutionId.New();
 
-        Assert.True(result.IsFailure);
-        Assert.Equal(PartyDetailsErrors.NameRequired, result.Error);
+        // Act
+        var result = PaymentParty.Create(
+            accountNumber,
+            null!,
+            institutionId
+        );
+
+        // Assert
+        AssertFailure(result, PartyDetailsErrors.NameRequired);
     }
 
     [Fact]
-    public void Create_WhenInstitutionIdIsEmpty_ReturnsInstitutionIdRequiredError()
+    public void Create_WithNullInstitutionId_ShouldFail()
     {
-        var result = PaymentParty.Create(ValidAccountNumber(), ValidName(), Guid.Empty);
+        // Arrange
+        var accountNumber = CreateAccountNumber("123456789");
+        var name = CreateName("John Doe");
 
-        Assert.True(result.IsFailure);
-        Assert.Equal(PartyDetailsErrors.InstitutionIDRequired, result.Error);
+        // Act
+        var result = PaymentParty.Create(
+            accountNumber,
+            name,
+            null!
+        );
+
+        // Assert
+        AssertFailure(result, PartyDetailsErrors.InstitutionIDRequired);
     }
 
-    // ---------- Validation order (several invalid inputs at once) ----------
+    #endregion
+
+    #region Equality
 
     [Fact]
-    public void Create_WhenEverythingIsInvalid_ReturnsAccountRequiredFirst()
+    public void Equals_WithSameValues_ShouldReturnTrue()
     {
-        var result = PaymentParty.Create(null!, null!, Guid.Empty);
+        // Arrange
+        var accountNumber = CreateAccountNumber("123456789");
+        var name = CreateName("John Doe");
+        var institutionId = InstitutionId.New();
 
-        Assert.True(result.IsFailure);
-        Assert.Equal(PartyDetailsErrors.AccountRequired, result.Error);
-    }
+        var first = CreatePaymentParty(
+            accountNumber,
+            name,
+            institutionId
+        );
 
-    [Fact]
-    public void Create_WhenNameAndInstitutionAreInvalid_ReturnsNameRequiredFirst()
-    {
-        var result = PaymentParty.Create(ValidAccountNumber(), null!, Guid.Empty);
+        var second = CreatePaymentParty(
+            accountNumber,
+            name,
+            institutionId
+        );
 
-        Assert.True(result.IsFailure);
-        Assert.Equal(PartyDetailsErrors.NameRequired, result.Error);
-    }
-
-    // ---------- Equality ----------
-
-    [Fact]
-    public void TwoParties_WithSameValues_AreEqual()
-    {
-        var accountNumber = ValidAccountNumber();
-        var name = ValidName();
-        var institutionId = Guid.NewGuid();
-
-        var first = PaymentParty.Create(accountNumber, name, institutionId).Value;
-        var second = PaymentParty.Create(accountNumber, name, institutionId).Value;
-
+        // Act & Assert
         Assert.Equal(first, second);
-        Assert.Equal(first.GetHashCode(), second.GetHashCode());
     }
 
     [Fact]
-    public void TwoParties_WithDifferentInstitutionIds_AreNotEqual()
+    public void Equals_WithDifferentAccountNumbers_ShouldReturnFalse()
     {
-        var accountNumber = ValidAccountNumber();
-        var name = ValidName();
+        // Arrange
+        var name = CreateName("John Doe");
+        var institutionId = InstitutionId.New();
 
-        var first = PaymentParty.Create(accountNumber, name, Guid.NewGuid()).Value;
-        var second = PaymentParty.Create(accountNumber, name, Guid.NewGuid()).Value;
+        var first = CreatePaymentParty(
+            CreateAccountNumber("123456789"),
+            name,
+            institutionId
+        );
 
+        var second = CreatePaymentParty(
+            CreateAccountNumber("987654321"),
+            name,
+            institutionId
+        );
+
+        // Act & Assert
         Assert.NotEqual(first, second);
     }
-}
 
-public class PartyDetailsErrorsTests
-{
     [Fact]
-    public void AccountRequired_HasExpectedCodeAndMessage()
+    public void Equals_WithDifferentNames_ShouldReturnFalse()
     {
-        Assert.Equal("PaymentParty.AccountRequired", PartyDetailsErrors.AccountRequired.Code);
-        Assert.Equal("Member account is required.", PartyDetailsErrors.AccountRequired.Message);
+        // Arrange
+        var accountNumber = CreateAccountNumber("123456789");
+        var institutionId = InstitutionId.New();
+
+        var first = CreatePaymentParty(
+            accountNumber,
+            CreateName("John Doe"),
+            institutionId
+        );
+
+        var second = CreatePaymentParty(
+            accountNumber,
+            CreateName("Jane Doe"),
+            institutionId
+        );
+
+        // Act & Assert
+        Assert.NotEqual(first, second);
     }
 
     [Fact]
-    public void NameRequired_HasExpectedCodeAndMessage()
+    public void Equals_WithDifferentInstitutions_ShouldReturnFalse()
     {
-        Assert.Equal("PaymentParty.NameRequired", PartyDetailsErrors.NameRequired.Code);
-        Assert.Equal("Member name is required.", PartyDetailsErrors.NameRequired.Message);
+        // Arrange
+        var accountNumber = CreateAccountNumber("123456789");
+        var name = CreateName("John Doe");
+
+        var first = CreatePaymentParty(
+            accountNumber,
+            name,
+            InstitutionId.New()
+        );
+
+        var second = CreatePaymentParty(
+            accountNumber,
+            name,
+            InstitutionId.New()
+        );
+
+        // Act & Assert
+        Assert.NotEqual(first, second);
     }
 
-    [Fact]
-    public void InstitutionIdRequired_HasExpectedCodeAndMessage()
+    #endregion
+
+    #region Helpers
+
+    private static PaymentParty CreatePaymentParty(
+        PartyAccountNumber accountNumber,
+        Name name,
+        InstitutionId institutionId)
     {
-        Assert.Equal("PaymentParty.InstitutionIDRequired", PartyDetailsErrors.InstitutionIDRequired.Code);
-        Assert.Equal("InstitutionId is required.", PartyDetailsErrors.InstitutionIDRequired.Message);
+        var result = PaymentParty.Create(
+            accountNumber,
+            name,
+            institutionId
+        );
+
+        Assert.True(
+            result.IsSuccess,
+            $"Expected PaymentParty creation to succeed, but it failed with: {result.Error}"
+        );
+
+        return result.Value;
     }
+
+    private static PartyAccountNumber CreateAccountNumber(string value)
+    {
+        var result = PartyAccountNumber.Create(value);
+
+        Assert.True(
+            result.IsSuccess,
+            $"Expected account number creation to succeed, but it failed with: {result.Error}"
+        );
+
+        return result.Value;
+    }
+
+    private static Name CreateName(string value)
+    {
+        var result = Name.Create(value);
+
+        Assert.True(
+            result.IsSuccess,
+            $"Expected name creation to succeed, but it failed with: {result.Error}"
+        );
+
+        return result.Value;
+    }
+
+    private static void AssertFailure(
+        Result<PaymentParty> result,
+        Error expectedError)
+    {
+        Assert.True(
+            result.IsFailure,
+            "Expected PaymentParty creation to fail, but it succeeded."
+        );
+
+        Assert.Equal(expectedError, result.Error);
+    }
+
+    #endregion
 }

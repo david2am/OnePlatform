@@ -5,5 +5,5 @@ namespace OnePlatform.Clearing.Payments.Domain.DomainEvents;
 
 public sealed record PaymentValidationFailedDomainEvent(
   PaymentId PaymentId,
-  DateTimeOffset FailedAt
+  DateTimeOffset OccurredAt
 ) : IDomainEvent;

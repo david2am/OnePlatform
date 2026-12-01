@@ -77,11 +77,17 @@ public sealed record ReceivePaymentRequest(
             return Result.Failure<ReceivePaymentCommand>(
                 debtorNameResult.Error
             );
+        
+        var DebtorInstitutionIdResult = InstitutionId.Create(DebtorInstitutionId);
+        if (DebtorInstitutionIdResult.IsFailure)
+            return Result.Failure<ReceivePaymentCommand>(
+                DebtorInstitutionIdResult.Error
+            );
 
         var debtorResult = PaymentParty.Create(
             debtorAccountNumberResult.Value,
             debtorNameResult.Value,
-            DebtorInstitutionId
+            DebtorInstitutionIdResult.Value
         );
 
         if (debtorResult.IsFailure)
@@ -100,10 +106,16 @@ public sealed record ReceivePaymentRequest(
                 creditorNameResult.Error
             );
 
+        var CreditorInstitutionIdResult = InstitutionId.Create(CreditorInstitutionId);
+        if (CreditorInstitutionIdResult.IsFailure)
+            return Result.Failure<ReceivePaymentCommand>(
+                CreditorInstitutionIdResult.Error
+            );
+
         var creditorResult = PaymentParty.Create(
             creditorAccountNumberResult.Value,
             creditorNameResult.Value,
-            CreditorInstitutionId
+            CreditorInstitutionIdResult.Value
         );
 
         if (creditorResult.IsFailure)

@@ -7,6 +7,6 @@ namespace OnePlatform.Clearing.Payments.Domain.DomainEvents;
 public sealed record PaymentReceivedDomainEvent(
   PaymentId PaymentId,
   PaymentEventType EventType,
-  DateTimeOffset ReceivedAt,
+  DateTimeOffset OccurredAt,
   string? Details
 ) : IDomainEvent;
