@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using OnePlatform.Clearing.Accounts.Domain.Entities;
+using OnePlatform.Clearing.Accounts.Domain.ValueObjects;
 using OnePlatform.Clearing.Institutions.Domain.Entities;
 
 namespace OnePlatform.Clearing.Accounts.Infrastructure.Persistence.SqlServer.Configurations;
@@ -24,6 +25,9 @@ public sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
 
         // Plain columns
         builder.Property(a => a.AccountNumber)
+               .HasConversion(
+                     accountNumber => accountNumber.Value,
+                     value => AccountNumber.Create(value).Value)
                .HasMaxLength(17)
                .IsUnicode(false)
                .IsRequired();

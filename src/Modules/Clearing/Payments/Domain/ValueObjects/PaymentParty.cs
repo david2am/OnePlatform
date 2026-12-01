@@ -1,36 +1,55 @@
+using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
 using OnePlatform.Clearing.Shared.Domain.Exceptions;
+using OnePlatform.Clearing.Shared.Domain.ValueObjects;
 
 namespace OnePlatform.Clearing.Payments.Domain.ValueObjects;
 
 public sealed record PaymentParty
 {
-  public string AccountNumber { get; } = string.Empty;
-  public string Name { get; } = string.Empty;
-  public Guid InstitutionId { get; }
+  // don't confuse PartyAccountNumber with Account.AccountNumber.
+  // the first is the institution customer's account number
+  // the second one is a business identifier
+  public PartyAccountNumber PartyAccountNumber { get; }
+  public Name Name { get; }
+  public InstitutionId InstitutionId { get; }
 
-  private PaymentParty() {}
-  private PaymentParty(
-    string accountNumber,
-    string name,
-    Guid institutionId)
+  private PaymentParty()
   {
-    AccountNumber = accountNumber;
+    PartyAccountNumber = null!;
+    Name = null!;
+    InstitutionId = null!;
+  }
+  private PaymentParty(
+    PartyAccountNumber accountNumber,
+    Name name,
+    InstitutionId institutionId)
+  {
+    PartyAccountNumber = accountNumber;
     Name = name;
     InstitutionId = institutionId;
   }
 
-  public static Result<PaymentParty> Create(string accountNumber, string name, Guid institutionId)
+  public static Result<PaymentParty> Create(
+    PartyAccountNumber accountNumber,
+    Name name,
+    InstitutionId institutionId
+  )
   {
-    if (string.IsNullOrWhiteSpace(accountNumber))
+    if (accountNumber is null)
       return Result.Failure<PaymentParty>(PartyDetailsErrors.AccountRequired);
 
-    if (string.IsNullOrWhiteSpace(name))
+    if (name is null)
       return Result.Failure<PaymentParty>(PartyDetailsErrors.NameRequired);
     
-    if (institutionId == Guid.Empty)
+    if (institutionId is null)
       return Result.Failure<PaymentParty>(PartyDetailsErrors.InstitutionIDRequired);
 
-    return Result.Success(new PaymentParty(accountNumber.Trim(), name.Trim(), institutionId));
+    return Result.Success(
+      new PaymentParty(
+        accountNumber,
+        name,
+        institutionId)
+    );
   }
 }
 

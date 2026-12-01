@@ -31,12 +31,12 @@ public sealed record EndToEndId
 public static class EndToEndIdErrors
 {
     public static readonly Error Required = new(
-    "EndToEnd.Required",
+    "EndToEndId.Required",
     "End-to-end id is required."
   );
   
   public static readonly Error TooLong = new(
-    "EndToEnd.TooLong",
+    "EndToEndId.TooLong",
     "End-to-end id is too long."
   );
 }

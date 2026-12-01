@@ -1,6 +1,5 @@
 
 using OnePlatform.Clearing.Accounts.Domain.ValueObjects;
-using Xunit;
 
 namespace OnePlatform.Clearing.Tests.Accounts.Domain.ValueObjects;
 

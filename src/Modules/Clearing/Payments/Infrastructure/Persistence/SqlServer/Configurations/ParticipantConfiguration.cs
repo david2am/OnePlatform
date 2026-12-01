@@ -16,10 +16,6 @@ public sealed class ParticipantConfiguration
 
         builder.HasKey(p => p.Id);
 
-        // Payment relationship is configured from PaymentConfiguration.
-        builder.Property(p => p.PaymentId)
-               .IsRequired();
-
         builder.HasOne<Institution>()
                .WithMany()
                .HasForeignKey(p => p.InstitutionId)
@@ -38,11 +34,15 @@ public sealed class ParticipantConfiguration
                .HasMaxLength(50)
                .IsRequired();
 
-        builder.HasIndex(p => new
-               {
-                   p.PaymentId,
-                   p.InstitutionId
-               })
-               .IsUnique();
+        builder.HasIndex(
+              "PaymentId",
+              nameof(Participant.InstitutionId),
+              nameof(Participant.Role))
+       .IsUnique();
+
+       builder.HasIndex(
+              "PaymentId",
+              nameof(Participant.AccountId))
+       .IsUnique();
     }
 }

@@ -65,21 +65,57 @@ public sealed record ReceivePaymentRequest(
             return Result.Failure<ReceivePaymentCommand>(
                 senderInstitutionIdResult.Error
             );
+        
+        var debtorAccountNumberResult = PartyAccountNumber.Create(DebtorAccountNumber);
+        if (debtorAccountNumberResult.IsFailure)
+            return Result.Failure<ReceivePaymentCommand>(
+                debtorAccountNumberResult.Error
+            );
+        
+        var debtorNameResult = Name.Create(DebtorName);
+        if (debtorNameResult.IsFailure)
+            return Result.Failure<ReceivePaymentCommand>(
+                debtorNameResult.Error
+            );
+        
+        var DebtorInstitutionIdResult = InstitutionId.Create(DebtorInstitutionId);
+        if (DebtorInstitutionIdResult.IsFailure)
+            return Result.Failure<ReceivePaymentCommand>(
+                DebtorInstitutionIdResult.Error
+            );
 
         var debtorResult = PaymentParty.Create(
-            DebtorAccountNumber,
-            DebtorName,
-            DebtorInstitutionId
+            debtorAccountNumberResult.Value,
+            debtorNameResult.Value,
+            DebtorInstitutionIdResult.Value
         );
 
         if (debtorResult.IsFailure)
             return Result.Failure<ReceivePaymentCommand>(
                 debtorResult.Error);
 
+        var creditorAccountNumberResult = PartyAccountNumber.Create(CreditorAccountNumber);
+        if (creditorAccountNumberResult.IsFailure)
+            return Result.Failure<ReceivePaymentCommand>(
+                creditorAccountNumberResult.Error
+            );
+        
+        var creditorNameResult = Name.Create(CreditorName);
+        if (creditorNameResult.IsFailure)
+            return Result.Failure<ReceivePaymentCommand>(
+                creditorNameResult.Error
+            );
+
+        var CreditorInstitutionIdResult = InstitutionId.Create(CreditorInstitutionId);
+        if (CreditorInstitutionIdResult.IsFailure)
+            return Result.Failure<ReceivePaymentCommand>(
+                CreditorInstitutionIdResult.Error
+            );
+
         var creditorResult = PaymentParty.Create(
-            CreditorAccountNumber,
-            CreditorName,
-            CreditorInstitutionId
+            creditorAccountNumberResult.Value,
+            creditorNameResult.Value,
+            CreditorInstitutionIdResult.Value
         );
 
         if (creditorResult.IsFailure)
