@@ -1,3 +1,4 @@
+
 using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
 using OnePlatform.Clearing.Shared.Domain.Entities;
 using OnePlatform.Clearing.Shared.Domain.Exceptions;
@@ -8,67 +9,66 @@ namespace OnePlatform.Clearing.Institutions.Domain.Entities;
 public sealed class Institution : AggregateRoot<InstitutionId>
 {
   public Name Name { get; private set; }
-
   public RoutingNumber RoutingNumber { get; private set; }
   public bool IsMember { get; private set; }
   public DateTimeOffset? MembershipSince { get; private set; }
-
 
   private Institution() : base(null!)
   {
     Name = null!;
     RoutingNumber = null!;
   }
-  
+
   private Institution(
     InstitutionId id,
     Name name,
-    RoutingNumber routingNumber,
-    bool isMember,
-    DateTimeOffset? membershipSince) : base(id)
+    RoutingNumber routingNumber) : base(id)
   {
     Name = name;
     RoutingNumber = routingNumber;
-    IsMember = isMember;
-    MembershipSince = membershipSince;
   }
 
   public static Result<Institution> Create(
     Name name,
     RoutingNumber routingNumber,
     bool isMember,
-    DateTimeOffset? membershipSince)
+    DateTimeOffset now
+  )
   {
     if (name is null)
-      return Result.Failure<Institution>(InstitutionErrors.NameRequired);
+      return Result.Failure<Institution>(
+          InstitutionErrors.NameRequired);
 
     if (routingNumber is null)
-      return Result.Failure<Institution>(InstitutionErrors.RoutingNumberRequired);
+      return Result.Failure<Institution>(
+          InstitutionErrors.RoutingNumberRequired);
 
-    if (isMember && membershipSince is null)
-      return Result.Failure<Institution>(InstitutionErrors.MembershipDateRequired);
-    
-    if (!isMember && membershipSince is not null)
-      return Result.Failure<Institution>(InstitutionErrors.MembershipDateNotAllowed);
-
-    return Result.Success(
-      new Institution(
+    var institution = new Institution(
         InstitutionId.New(),
         name,
-        routingNumber,
-        isMember,
-        membershipSince
-      )
-    );
+        routingNumber
+      );
+
+    if (isMember)
+    {
+        var enrollmentResult = institution.EnrollAsMember(now);
+
+        if (enrollmentResult.IsFailure)
+            return Result.Failure<Institution>(
+                enrollmentResult.Error);
+    }
+
+    return Result.Success(institution);
   }
 
-  public Result EnrollAsMember(DateTimeOffset since)
+  public Result EnrollAsMember(DateTimeOffset now)
   {
     if (IsMember)
-      return Result.Failure(InstitutionErrors.AlreadyMember);
+      return Result.Failure(
+          InstitutionErrors.AlreadyMember);
 
     IsMember = true;
-    MembershipSince = since; // TODO: validate date constraints
+    MembershipSince = now.ToUniversalTime();
 
     return Result.Success();
   }
