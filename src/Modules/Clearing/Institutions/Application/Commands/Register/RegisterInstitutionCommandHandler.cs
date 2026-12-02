@@ -1,3 +1,4 @@
+using OnePlatform.Clearing.Institutions.Application.Errors;
 using OnePlatform.Clearing.Institutions.Domain.Entities;
 using OnePlatform.Clearing.Shared.Application.Abstractions;
 using OnePlatform.Clearing.Shared.Domain.Exceptions;
@@ -28,7 +29,8 @@ internal sealed class RegisterInstitutionCommandHandler : ICommandHandler<Regist
     // 1. Check business uniqueness.
     var alreadyExists = await _institutions.GetByRoutingNumberAsync(command.RoutingNumber, ct);
     if (alreadyExists is not null)
-      return Result.Failure<Institution>(InstitutionErrors.AlreadyExists);
+      return Result.Failure<Institution>(
+        InstitutionApplicationErrors.InstitutionAlreadyExists);
 
     // 2. Create the domain entity.
     var now = _timeProvider.GetUtcNow();

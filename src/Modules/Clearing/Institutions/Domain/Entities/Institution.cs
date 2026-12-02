@@ -93,9 +93,4 @@ public static class InstitutionErrors
   public static readonly Error AlreadyMember = new(
     "Institution.AlreadyMember",
     "Institution is already a member.");
-  
-  public static readonly Error AlreadyExists = new(
-    "Institution.AlreadyExists",
-    "An institution with this routing number already exists."
-  );
 }
