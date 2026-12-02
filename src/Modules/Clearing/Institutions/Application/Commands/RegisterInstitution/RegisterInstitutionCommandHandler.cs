@@ -22,10 +22,17 @@ internal sealed class RegisterInstitutionCommandHandler : ICommandHandler<Regist
     CancellationToken ct
   )
   {
+    // 1. Check business uniqueness.
+    var alreadyExists = await _institutions.GetByRoutingNumberAsync(command.RoutingNumber, ct);
+    if (alreadyExists is not null)
+      return Result.Failure<Institution>(InstitutionErrors.AlreadyExists);
+
+    // 2. Determine membership date.
     DateTimeOffset? membershipSince = command.IsMember
       ? command.MembershipSince ?? _timeProvider.GetUtcNow()
       : null;
 
+    // 3. Create the domain entity.
     var result = Institution.Create(
       command.Name,
       command.RoutingNumber,
@@ -38,6 +45,7 @@ internal sealed class RegisterInstitutionCommandHandler : ICommandHandler<Regist
 
     var institution = result.Value;
 
+    // 4. Persist.
     await _institutions.AddAsync(institution, ct);
 
     return Result.Success(institution);
