@@ -2,27 +2,27 @@ using OnePlatform.Clearing.Shared.Domain.Exceptions;
 
 namespace OnePlatform.Clearing.Payments.Domain.ValueObjects;
 
-public sealed record PartyAccountNumber
+public sealed record AccountNumber
 {
     public string Value { get; }
     private const int MaxLength = 34;
 
-    private PartyAccountNumber(string value)
+    private AccountNumber(string value)
     {
         Value = value;
     }
 
-    public static Result<PartyAccountNumber> Create(string? value)
+    public static Result<AccountNumber> Create(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))
-            return Result.Failure<PartyAccountNumber>(PartyAccountNumberErrors.Required);
+            return Result.Failure<AccountNumber>(PartyAccountNumberErrors.Required);
 
         var trimmed = value.Trim();
 
         if (trimmed.Length > MaxLength)
-            return Result.Failure<PartyAccountNumber>(PartyAccountNumberErrors.TooLong);
+            return Result.Failure<AccountNumber>(PartyAccountNumberErrors.TooLong);
 
-        return Result.Success(new PartyAccountNumber(trimmed));
+        return Result.Success(new AccountNumber(trimmed));
     }
 
     public override string ToString() => Value;
@@ -31,9 +31,9 @@ public sealed record PartyAccountNumber
 public static class PartyAccountNumberErrors
 {
     public static readonly Error Required = new(
-        "PartyAccountNumber.Required",
+        "AccountNumber.Required",
         "Party account number is required.");
     public static readonly Error TooLong = new(
-        "PartyAccountNumber.TooLong",
+        "AccountNumber.TooLong",
         "Party account number is too long.");
 }

@@ -27,7 +27,7 @@ public sealed class PaymentPartyTests
         // Assert
         Assert.True(result.IsSuccess);
 
-        Assert.Equal(accountNumber, result.Value.PartyAccountNumber);
+        Assert.Equal(accountNumber, result.Value.AccountNumber);
         Assert.Equal(name, result.Value.Name);
         Assert.Equal(institutionId, result.Value.InstitutionId);
     }
@@ -188,7 +188,7 @@ public sealed class PaymentPartyTests
     #region Helpers
 
     private static PaymentParty CreatePaymentParty(
-        PartyAccountNumber accountNumber,
+        AccountNumber accountNumber,
         Name name,
         InstitutionId institutionId)
     {
@@ -206,9 +206,9 @@ public sealed class PaymentPartyTests
         return result.Value;
     }
 
-    private static PartyAccountNumber CreateAccountNumber(string value)
+    private static AccountNumber CreateAccountNumber(string value)
     {
-        var result = PartyAccountNumber.Create(value);
+        var result = AccountNumber.Create(value);
 
         Assert.True(
             result.IsSuccess,

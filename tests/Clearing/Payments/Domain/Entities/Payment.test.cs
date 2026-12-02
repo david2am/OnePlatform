@@ -977,7 +977,7 @@ private static IReadOnlyCollection<ParticipantInput> CreateDefaultParticipants(
     string accountNumber,
     string name)
   {
-    var partyAccountNumber = PartyAccountNumber.Create(accountNumber).Value;
+    var partyAccountNumber = AccountNumber.Create(accountNumber).Value;
     var partyName = Name.Create(name).Value;
     var partyResult = PaymentParty.Create(partyAccountNumber, partyName, institutionId);
     Assert.True(partyResult.IsSuccess);

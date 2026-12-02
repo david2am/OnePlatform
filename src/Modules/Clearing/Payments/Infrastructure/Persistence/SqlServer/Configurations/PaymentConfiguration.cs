@@ -67,7 +67,7 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
                 .HasMaxLength(200)
                 .IsRequired();
 
-            debtor.Property(d => d.PartyAccountNumber)
+            debtor.Property(d => d.AccountNumber)
                 .HasColumnName("DebtorAccountNumber")
                 .HasMaxLength(50)
                 .IsRequired();
@@ -88,7 +88,7 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
                 .HasMaxLength(200)
                 .IsRequired();
 
-            creditor.Property(c => c.PartyAccountNumber)
+            creditor.Property(c => c.AccountNumber)
                 .HasColumnName("CreditorAccountNumber")
                 .HasMaxLength(50)
                 .IsRequired();
