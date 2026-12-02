@@ -1,6 +1,8 @@
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using OnePlatform.Clearing.Institutions.Application.Commands;
 using OnePlatform.Clearing.Institutions.Application.Queries;
+using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
 using OnePlatform.Clearing.Shared.Domain.Exceptions;
 
 namespace OnePlatform.Api.Institutions;
@@ -24,6 +26,26 @@ public sealed class InstitutionsController(ISender sender) : ControllerBase
     return result.IsSuccess
       ? Ok(result.Value)
       : BadRequest(result.Error);
+  }
+
+  [HttpPut("{id:guid}/membership")]
+  public async Task<IActionResult> EnrollAsMember(
+    Guid id,
+    CancellationToken ct
+  )
+  {
+     var institutionId = InstitutionId.Create(id);
+
+    if (institutionId.IsFailure)
+        return ToProblem(institutionId.Error);
+
+    var command = new EnrollInstitutionAsMemberCommand(institutionId.Value);
+
+    var result = await sender.Send(command, ct);
+
+    return result.IsSuccess
+        ? Ok(result.Value)
+        : ToProblem(result.Error);
   }
 
   [HttpGet("id:guid")]

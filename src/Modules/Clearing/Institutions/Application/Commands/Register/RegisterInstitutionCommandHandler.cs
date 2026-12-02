@@ -7,14 +7,17 @@ namespace OnePlatform.Clearing.Institutions.Application.Commands;
 internal sealed class RegisterInstitutionCommandHandler : ICommandHandler<RegisterInstitutionCommand, Institution>
 {
   private readonly IInstitutionRepository _institutions;
+  private readonly IUnitOfWork _unitOfWork;
   private readonly TimeProvider _timeProvider;
 
   public RegisterInstitutionCommandHandler(
     IInstitutionRepository institutions,
+    IUnitOfWork unitOfWork,
     TimeProvider timeProvider
   )
   {
    _institutions = institutions;
+   _unitOfWork = unitOfWork;
    _timeProvider = timeProvider;
   }
   public async Task<Result<Institution>> Handle(
@@ -43,6 +46,7 @@ internal sealed class RegisterInstitutionCommandHandler : ICommandHandler<Regist
 
     // 3. Persist.
     await _institutions.AddAsync(institution, ct);
+    await _unitOfWork.SaveChangesAsync(ct);
 
     return Result.Success(institution);
   }
