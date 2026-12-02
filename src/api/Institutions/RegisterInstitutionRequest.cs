@@ -9,8 +9,7 @@ namespace OnePlatform.Api.Institutions;
 public sealed record CreateInstitutionRequest(
   string Name,
   string RoutingNumber,
-  bool IsMember,
-  DateTimeOffset MembershipSince
+  bool IsMember
 )
 {
   public Result<RegisterInstitutionCommand> ToCommand()
@@ -26,8 +25,7 @@ public sealed record CreateInstitutionRequest(
     var command = new RegisterInstitutionCommand(
       NameResult.Value,
       RoutingNumberResult.Value,
-      IsMember,
-      MembershipSince
+      IsMember
     );
 
     return Result.Success(command);
