@@ -49,7 +49,8 @@ public sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
 
         // Rule 2: one account per currency per institution
         builder.HasIndex(a => new { a.InstitutionId, a.Currency })
-               .IsUnique();
+               .IsUnique()
+               .HasDatabaseName("UX_Accounts_InstitutionId_Currency");
 
         // should NOT block opening a new one in the same currency:
         //

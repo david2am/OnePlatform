@@ -4,6 +4,7 @@ using OnePlatform.Clearing.Accounts.Application;
 using OnePlatform.Clearing.Accounts.Domain.Entities;
 using OnePlatform.Clearing.Accounts.Domain.ValueObjects;
 using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
+using OnePlatform.Clearing.Shared.Domain.ValueObjects;
 using OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer;
 
 namespace OnePlatform.Clearing.Accounts.Infrastructure.Persistence.SqlServer;
@@ -29,6 +30,18 @@ internal class AccountRepository : IAccountRepository
   ) => await _context.Accounts
         .AsNoTracking()
         .FirstOrDefaultAsync(a => a.Id == id, ct);
+
+  public async Task<bool> ExistsAsync(
+        InstitutionId institutionId,
+        Currency currency,
+        CancellationToken cancellationToken
+  ) => await _context.Accounts
+        .AnyAsync(
+            account =>
+                account.InstitutionId == institutionId &&
+                account.Currency == currency,
+            cancellationToken
+        );
 
   public async Task<IReadOnlyList<Account>> GetByInstitutionIdAsync(
     InstitutionId institutionId,

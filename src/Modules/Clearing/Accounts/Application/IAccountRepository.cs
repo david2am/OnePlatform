@@ -1,6 +1,7 @@
 using OnePlatform.Clearing.Accounts.Domain.Entities;
 using OnePlatform.Clearing.Accounts.Domain.ValueObjects;
 using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
+using OnePlatform.Clearing.Shared.Domain.ValueObjects;
 
 namespace OnePlatform.Clearing.Accounts.Application;
 
@@ -14,6 +15,12 @@ public interface IAccountRepository
   Task<Account?> GetByIdAsync(
     AccountId Id,
     CancellationToken ct = default
+  );
+
+  Task<bool> ExistsAsync(
+      InstitutionId institutionId,
+      Currency currency,
+      CancellationToken cancellationToken
   );
 
   Task<IReadOnlyList<Account>> GetByInstitutionIdAsync(

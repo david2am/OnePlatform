@@ -21,7 +21,7 @@ public sealed class Account : AggregateRoot<AccountId>
     Currency = null!;
     AccountNumber = null!;
   }
-
+  // TODO: account life cycle, for example: active, frozen, closed
   private Account(
     AccountId id,
     InstitutionId institutionId,
