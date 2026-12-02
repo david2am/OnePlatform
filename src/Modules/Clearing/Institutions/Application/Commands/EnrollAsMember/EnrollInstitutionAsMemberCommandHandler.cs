@@ -1,3 +1,4 @@
+using OnePlatform.Clearing.Institutions.Application.Errors;
 using OnePlatform.Clearing.Institutions.Domain.Entities;
 using OnePlatform.Clearing.Shared.Application.Abstractions;
 using OnePlatform.Clearing.Shared.Domain.Exceptions;
@@ -34,7 +35,7 @@ internal sealed class EnrollInstitutionAsMemberCommandHandler
 
     if (institution is null)
         return Result.Failure<Institution>(
-            InstitutionErrors.AlreadyExists // TODO: change this error
+            InstitutionApplicationErrors.InstitutionShouldExists
         );
 
     var now = _timeProvider.GetUtcNow();
