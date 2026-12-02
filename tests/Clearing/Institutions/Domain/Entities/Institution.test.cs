@@ -7,6 +7,9 @@ namespace OnePlatform.Clearing.Tests.Institutions.Domain.Entities;
 
 public sealed class InstitutionTests
 {
+    private static readonly DateTimeOffset Now =
+        new(2026, 12, 2, 12, 0, 0, TimeSpan.Zero);
+
     private static Name CreateName() =>
         Name.Create("First National Bank").Value;
 
@@ -16,22 +19,18 @@ public sealed class InstitutionTests
     [Fact]
     public void Create_ShouldReturnSuccess_WhenInstitutionIsValidNonMember()
     {
-        // Arrange
-        var name = CreateName();
-        var routingNumber = CreateRoutingNumber();
-
         // Act
         var result = Institution.Create(
-            name,
-            routingNumber,
+            CreateName(),
+            CreateRoutingNumber(),
             isMember: false,
-            membershipSince: null);
+            now: Now);
 
         // Assert
         Assert.True(result.IsSuccess);
         Assert.NotEqual(Guid.Empty, result.Value.Id.Value);
-        Assert.Equal(name, result.Value.Name);
-        Assert.Equal(routingNumber, result.Value.RoutingNumber);
+        Assert.Equal(CreateName(), result.Value.Name);
+        Assert.Equal(CreateRoutingNumber(), result.Value.RoutingNumber);
         Assert.False(result.Value.IsMember);
         Assert.Null(result.Value.MembershipSince);
     }
@@ -39,22 +38,18 @@ public sealed class InstitutionTests
     [Fact]
     public void Create_ShouldReturnSuccess_WhenInstitutionIsValidMember()
     {
-        // Arrange
-        var name = CreateName();
-        var routingNumber = CreateRoutingNumber();
-        var membershipSince = DateTimeOffset.UtcNow;
-
         // Act
         var result = Institution.Create(
-            name,
-            routingNumber,
+            CreateName(),
+            CreateRoutingNumber(),
             isMember: true,
-            membershipSince);
+            now: Now);
 
         // Assert
         Assert.True(result.IsSuccess);
+        Assert.NotEqual(Guid.Empty, result.Value.Id.Value);
         Assert.True(result.Value.IsMember);
-        Assert.Equal(membershipSince, result.Value.MembershipSince);
+        Assert.Equal(Now, result.Value.MembershipSince);
     }
 
     [Fact]
@@ -65,7 +60,7 @@ public sealed class InstitutionTests
             null!,
             CreateRoutingNumber(),
             isMember: false,
-            membershipSince: null);
+            now: Now);
 
         // Assert
         Assert.True(result.IsFailure);
@@ -80,7 +75,7 @@ public sealed class InstitutionTests
             CreateName(),
             null!,
             isMember: false,
-            membershipSince: null);
+            now: Now);
 
         // Assert
         Assert.True(result.IsFailure);
@@ -88,36 +83,27 @@ public sealed class InstitutionTests
     }
 
     [Fact]
-    public void Create_ShouldReturnFailure_WhenMemberHasNoMembershipDate()
+    public void Create_ShouldNormalizeMembershipDateToUtc_WhenInstitutionIsMember()
     {
+        // Arrange
+        var creationTime = Now.ToOffset(TimeSpan.FromHours(-5));
+
         // Act
         var result = Institution.Create(
             CreateName(),
             CreateRoutingNumber(),
             isMember: true,
-            membershipSince: null);
+            now: creationTime);
 
         // Assert
-        Assert.True(result.IsFailure);
-        Assert.Equal(InstitutionErrors.MembershipDateRequired, result.Error);
-    }
+        Assert.True(result.IsSuccess);
+        Assert.Equal(
+            creationTime.ToUniversalTime(),
+            result.Value.MembershipSince);
 
-    [Fact]
-    public void Create_ShouldReturnFailure_WhenNonMemberHasMembershipDate()
-    {
-        // Arrange
-        var membershipSince = DateTimeOffset.UtcNow;
-
-        // Act
-        var result = Institution.Create(
-            CreateName(),
-            CreateRoutingNumber(),
-            isMember: false,
-            membershipSince);
-
-        // Assert
-        Assert.True(result.IsFailure);
-        Assert.Equal(InstitutionErrors.MembershipDateNotAllowed, result.Error);
+        Assert.Equal(
+            TimeSpan.Zero,
+            result.Value.MembershipSince!.Value.Offset);
     }
 
     [Fact]
@@ -128,35 +114,55 @@ public sealed class InstitutionTests
             CreateName(),
             CreateRoutingNumber(),
             isMember: false,
-            membershipSince: null).Value;
-
-        var membershipSince = DateTimeOffset.UtcNow;
+            now: Now).Value;
 
         // Act
-        var result = institution.EnrollAsMember(membershipSince);
+        var result = institution.EnrollAsMember(Now);
 
         // Assert
         Assert.True(result.IsSuccess);
         Assert.True(institution.IsMember);
-        Assert.Equal(membershipSince, institution.MembershipSince);
+        Assert.Equal(Now, institution.MembershipSince);
+    }
+
+    [Fact]
+    public void EnrollAsMember_ShouldNormalizeMembershipDateToUtc()
+    {
+        // Arrange
+        var institution = Institution.Create(
+            CreateName(),
+            CreateRoutingNumber(),
+            isMember: false,
+            now: Now).Value;
+
+        var enrollmentTime = Now.ToOffset(TimeSpan.FromHours(-5));
+
+        // Act
+        var result = institution.EnrollAsMember(enrollmentTime);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Equal(
+            enrollmentTime.ToUniversalTime(),
+            institution.MembershipSince);
+
+        Assert.Equal(
+            TimeSpan.Zero,
+            institution.MembershipSince!.Value.Offset);
     }
 
     [Fact]
     public void EnrollAsMember_ShouldReturnFailure_WhenInstitutionIsAlreadyMember()
     {
         // Arrange
-        var originalMembershipDate = DateTimeOffset.UtcNow.AddDays(-30);
-
         var institution = Institution.Create(
             CreateName(),
             CreateRoutingNumber(),
             isMember: true,
-            originalMembershipDate).Value;
-
-        var newMembershipDate = DateTimeOffset.UtcNow;
+            now: Now).Value;
 
         // Act
-        var result = institution.EnrollAsMember(newMembershipDate);
+        var result = institution.EnrollAsMember(Now.AddDays(1));
 
         // Assert
         Assert.True(result.IsFailure);
@@ -167,20 +173,20 @@ public sealed class InstitutionTests
     public void EnrollAsMember_ShouldPreserveState_WhenEnrollmentFails()
     {
         // Arrange
-        var originalMembershipDate = DateTimeOffset.UtcNow.AddDays(-30);
-
         var institution = Institution.Create(
             CreateName(),
             CreateRoutingNumber(),
             isMember: true,
-            originalMembershipDate).Value;
+            now: Now).Value;
+
+        var originalMembershipDate = institution.MembershipSince;
 
         // Act
-        var result = institution.EnrollAsMember(
-            DateTimeOffset.UtcNow);
+        var result = institution.EnrollAsMember(Now.AddDays(1));
 
         // Assert
         Assert.True(result.IsFailure);
+        Assert.Equal(InstitutionErrors.AlreadyMember, result.Error);
         Assert.True(institution.IsMember);
         Assert.Equal(originalMembershipDate, institution.MembershipSince);
     }
