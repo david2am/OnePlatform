@@ -25,12 +25,12 @@ public sealed class InstitutionRepository : IInstitutionRepository
     CancellationToken ct
   ) =>
     await _context.Institutions
-        .FirstOrDefaultAsync(i => i.Id == id);
+        .FirstOrDefaultAsync(i => i.Id == id, ct);
 
   public async Task<Institution?> GetByRoutingNumberAsync(
     RoutingNumber routingNumber,
     CancellationToken ct
   ) =>
     await _context.Institutions
-        .FirstOrDefaultAsync(i => i.RoutingNumber == routingNumber);
+        .FirstOrDefaultAsync(i => i.RoutingNumber == routingNumber, ct);
 }
