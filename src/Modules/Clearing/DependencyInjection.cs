@@ -3,10 +3,12 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using OnePlatform.Clearing.Accounts.Application;
 using OnePlatform.Clearing.Accounts.Infrastructure.Persistence.SqlServer;
+using OnePlatform.Clearing.Infrastructure.Persistence;
 using OnePlatform.Clearing.Institutions.Application;
 using OnePlatform.Clearing.Institutions.Infrastructure.Persistence.SqlServer;
 using OnePlatform.Clearing.Payments.Application;
 using OnePlatform.Clearing.Payments.Infrastructure.Persistence.SqlServer;
+using OnePlatform.Clearing.Shared.Application.Abstractions;
 using OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer;
 
 namespace OnePlatform.Clearing;
@@ -32,6 +34,7 @@ public static class DependencyInjection
     services.AddScoped<IAccountRepository, AccountRepository>();
     services.AddScoped<IInstitutionRepository, InstitutionRepository>();
     services.AddScoped<IPaymentRepository, PaymentRepository>();
+    services.AddScoped<IUnitOfWork, UnitOfWork>();
 
     return services;
   }

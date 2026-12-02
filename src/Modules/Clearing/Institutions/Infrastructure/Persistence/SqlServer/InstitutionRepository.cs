@@ -18,11 +18,7 @@ public sealed class InstitutionRepository : IInstitutionRepository
   public async Task AddAsync(
     Institution institution,
     CancellationToken ct
-  )
-  {
-    await _context.AddAsync(institution, ct);  
-    await _context.SaveChangesAsync();
-  }
+  ) => await _context.AddAsync(institution, ct);  
 
   public async Task<Institution?> GetByIdAsync(
     InstitutionId id,
