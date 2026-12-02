@@ -27,12 +27,6 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<string>("AccountNumber")
-                        .IsRequired()
-                        .HasMaxLength(17)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(17)");
-
                     b.Property<string>("Currency")
                         .IsRequired()
                         .HasColumnType("char(3)");
@@ -50,11 +44,9 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
 
                     b.HasKey("Id");
 
-                    b.HasIndex("InstitutionId", "AccountNumber")
-                        .IsUnique();
-
                     b.HasIndex("InstitutionId", "Currency")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("UX_Accounts_InstitutionId_Currency");
 
                     b.ToTable("Accounts", (string)null);
                 });

@@ -59,7 +59,6 @@ public sealed class OpenAccountCommandHandler
 
     var result = Account.Open(
       command.InstitutionId,
-      command.AccountNumber,
       command.Currency,
       openedAt,
       openedAt

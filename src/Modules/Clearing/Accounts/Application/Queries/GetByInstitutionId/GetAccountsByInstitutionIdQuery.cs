@@ -13,7 +13,6 @@ public sealed record GetAccountsByInstitutionIdQuery(
 public sealed record AccountResponse(
   AccountId Id,
   InstitutionId InstitutionId,
-  AccountNumber AccountNumber,
   Currency Currency,
   AccountStatus Status,
   DateTimeOffset OpenedAt

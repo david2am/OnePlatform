@@ -1,6 +1,5 @@
 using OnePlatform.Clearing.Accounts.Domain.Entities;
 using OnePlatform.Clearing.Accounts.Domain.Enums;
-using OnePlatform.Clearing.Accounts.Domain.ValueObjects;
 using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
 using OnePlatform.Clearing.Shared.Domain.ValueObjects;
 using OnePlatform.Clearing.Tests.TestSuiteUtils;
@@ -9,9 +8,6 @@ namespace OnePlatform.Clearing.Tests.Accounts.Domain.Entities;
 
 public sealed class AccountTests
 {
-  // ------------------------------------------------------------------
-  // Helpers: the ONLY place you need to adapt to your real value objects.
-  // (I don't know how InstitutionId / AccountNumber / Currency are created.)
   // ------------------------------------------------------------------
   // "Now" is a fixed value passed to Open, so tests never depend on the real clock.
   private static readonly DateTimeOffset Now =
@@ -24,13 +20,13 @@ public sealed class AccountTests
   private static FakeTimeProvider AClock() => new(Now);
 
   private static InstitutionId AnInstitutionId() => InstitutionId.New();      // adapt
-  private static AccountNumber AnAccountNumber() => AccountNumber.Create("12345678901234567").Value; // adapt
+
   private static Currency ACurrency() => Currency.Create("USD").Value;        // adapt
 
   private static Account AnActiveAccount()
   {
     var result = Account.Open(
-      AnInstitutionId(), AnAccountNumber(), ACurrency(), OpenedAt, Now);
+      AnInstitutionId(), ACurrency(), OpenedAt, Now);
 
     Assert.True(result.IsSuccess, "Test setup failed: could not open account.");
     return result.Value;
@@ -59,15 +55,13 @@ public sealed class AccountTests
     public void WithValidData_ReturnsActiveAccountWithGivenValues()
     {
       var institutionId = AnInstitutionId();
-      var accountNumber = AnAccountNumber();
       var currency = ACurrency();
 
-      var result = Account.Open(institutionId, accountNumber, currency, OpenedAt, Now);
+      var result = Account.Open(institutionId, currency, OpenedAt, Now);
 
       Assert.True(result.IsSuccess);
       var account = result.Value;
       Assert.Equal(institutionId, account.InstitutionId);
-      Assert.Equal(accountNumber, account.AccountNumber);
       Assert.Equal(currency, account.Currency);
       Assert.Equal(OpenedAt, account.OpenedAt);
       Assert.Equal(AccountStatus.Active, account.Status);
@@ -86,25 +80,16 @@ public sealed class AccountTests
     [Fact]
     public void WithNullInstitution_FailsWithInstitutionRequired()
     {
-      var result = Account.Open(null!, AnAccountNumber(), ACurrency(), OpenedAt, Now);
+      var result = Account.Open(null!, ACurrency(), OpenedAt, Now);
 
       Assert.True(result.IsFailure);
       Assert.Equal(AccountErrors.InstitutionRequired, result.Error);
     }
 
     [Fact]
-    public void WithNullAccountNumber_FailsWithRequiredAccountNumber()
-    {
-      var result = Account.Open(AnInstitutionId(), null!, ACurrency(), OpenedAt, Now);
-
-      Assert.True(result.IsFailure);
-      Assert.Equal(AccountErrors.RequiredAccountNumber, result.Error);
-    }
-
-    [Fact]
     public void WithNullCurrency_FailsWithCurrencyRequired()
     {
-      var result = Account.Open(AnInstitutionId(), AnAccountNumber(), null!, OpenedAt, Now);
+      var result = Account.Open(AnInstitutionId(), null!, OpenedAt, Now);
 
       Assert.True(result.IsFailure);
       Assert.Equal(AccountErrors.CurrencyRequired, result.Error);
@@ -114,7 +99,7 @@ public sealed class AccountTests
     public void WithEverythingNull_ReportsInstitutionErrorFirst()
     {
       // Documents the order of the guard clauses.
-      var result = Account.Open(null!, null!, null!, OpenedAt, Now);
+      var result = Account.Open(null!, null!, OpenedAt, Now);
 
       Assert.True(result.IsFailure);
       Assert.Equal(AccountErrors.InstitutionRequired, result.Error);
@@ -124,7 +109,7 @@ public sealed class AccountTests
     public void WithDefaultOpenedAt_FailsWithOpenedAtRequired()
     {
       var result = Account.Open(
-        AnInstitutionId(), AnAccountNumber(), ACurrency(), default, Now);
+        AnInstitutionId(), ACurrency(), default, Now);
 
       Assert.True(result.IsFailure);
       Assert.Equal(AccountErrors.OpenedAtRequired, result.Error);
@@ -135,7 +120,7 @@ public sealed class AccountTests
     {
       // Documents the guard order: currency is checked before the date.
       var result = Account.Open(
-        AnInstitutionId(), AnAccountNumber(), null!, default, Now);
+        AnInstitutionId(), null!, default, Now);
 
       Assert.True(result.IsFailure);
       Assert.Equal(AccountErrors.CurrencyRequired, result.Error);
@@ -146,7 +131,7 @@ public sealed class AccountTests
     {
       // Boundary: "now" itself is allowed (the rule is openedAt > now).
       var result = Account.Open(
-        AnInstitutionId(), AnAccountNumber(), ACurrency(), Now, Now);
+        AnInstitutionId(), ACurrency(), Now, Now);
 
       Assert.True(result.IsSuccess);
     }
@@ -156,7 +141,7 @@ public sealed class AccountTests
     {
       // Boundary: the smallest possible step into the future is rejected.
       var result = Account.Open(
-        AnInstitutionId(), AnAccountNumber(), ACurrency(),
+        AnInstitutionId(), ACurrency(),
         Now.AddTicks(1), Now);
 
       Assert.True(result.IsFailure);
@@ -167,7 +152,7 @@ public sealed class AccountTests
     public void WithOpenedAtFarInFuture_FailsWithOpenedAtInFuture()
     {
       var result = Account.Open(
-        AnInstitutionId(), AnAccountNumber(), ACurrency(),
+        AnInstitutionId(), ACurrency(),
         Now.AddYears(1), Now);
 
       Assert.True(result.IsFailure);
@@ -183,13 +168,13 @@ public sealed class AccountTests
       var oneHourAhead = Now.AddHours(1);
 
       var before = Account.Open(
-        AnInstitutionId(), AnAccountNumber(), ACurrency(),
+        AnInstitutionId(), ACurrency(),
         oneHourAhead, clock.GetUtcNow());
 
       clock.Advance(TimeSpan.FromHours(1));
 
       var after = Account.Open(
-        AnInstitutionId(), AnAccountNumber(), ACurrency(),
+        AnInstitutionId(), ACurrency(),
         oneHourAhead, clock.GetUtcNow());
 
       Assert.True(before.IsFailure);

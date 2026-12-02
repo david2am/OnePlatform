@@ -10,7 +10,6 @@ namespace OnePlatform.Clearing.Accounts.Domain.Entities;
 public sealed class Account : AggregateRoot<AccountId>
 {
   public InstitutionId InstitutionId { get; private set; }
-  public AccountNumber AccountNumber { get; private set; }
   public Currency Currency { get; private set; }
   public DateTimeOffset OpenedAt { get; private set; }
   public AccountStatus Status { get; private set; }
@@ -19,36 +18,29 @@ public sealed class Account : AggregateRoot<AccountId>
   {
     InstitutionId = null!;
     Currency = null!;
-    AccountNumber = null!;
   }
   // TODO: account life cycle, for example: active, frozen, closed
   private Account(
     AccountId id,
     InstitutionId institutionId,
-    AccountNumber accountNumber,
     Currency currency,
     DateTimeOffset openedAt
   ) : base(id)
   {
     InstitutionId = institutionId;
-    AccountNumber = accountNumber;
     Currency = currency;
     OpenedAt = openedAt;
     Status = AccountStatus.Active;
   }
 
   public static Result<Account> Open(
-    InstitutionId institutionId, // TODO: validation: institution should be a member
-    AccountNumber accountNumber,
+    InstitutionId institutionId,
     Currency currency,
     DateTimeOffset openedAt,
     DateTimeOffset now)
   {
     if (institutionId is null)
       return Result.Failure<Account>(AccountErrors.InstitutionRequired);
-
-    if (accountNumber is null)
-      return Result.Failure<Account>(AccountErrors.RequiredAccountNumber);
     
     if (currency is null)
       return Result.Failure<Account>(AccountErrors.CurrencyRequired);
@@ -63,7 +55,6 @@ public sealed class Account : AggregateRoot<AccountId>
       new Account(
         AccountId.New(),
         institutionId,
-        accountNumber,
         currency,
         openedAt
       )
@@ -113,10 +104,6 @@ public static class AccountErrors
 {
   public static readonly Error InstitutionRequired = new(
     "Account.InstitutionRequired", "Institution id is required.");
-
-  public static readonly Error RequiredAccountNumber = new(
-    "Account.RequiredAccountNumber",
-    "Account number must contain 1 to 17 digits.");
   
   public static readonly Error CurrencyRequired = new(
     "Account.CurrencyRequired",
