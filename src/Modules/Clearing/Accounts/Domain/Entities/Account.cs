@@ -1,5 +1,6 @@
 
 using OnePlatform.Clearing.Accounts.Domain.Enums;
+using OnePlatform.Clearing.Accounts.Domain.Events;
 using OnePlatform.Clearing.Accounts.Domain.ValueObjects;
 using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
 using OnePlatform.Clearing.Shared.Domain.Entities;
@@ -96,7 +97,16 @@ public sealed class Account : AggregateRoot<AccountId>
       return Result.Failure(
         AccountErrors.InvalidTransition(Status, target));
 
+    var previousStatus = Status;
+
     Status = target;
+
+    RaiseDomainEvent(
+      new AccountStatusChangedDomainEvent(
+          Id,
+          previousStatus,
+          target,
+          DateTimeOffset.UtcNow));
 
     return Result.Success();
   }

@@ -1,5 +1,5 @@
 using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
-using OnePlatform.Clearing.Payments.Domain.DomainEvents;
+using OnePlatform.Clearing.Payments.Domain.Events;
 using OnePlatform.Clearing.Payments.Domain.Enums;
 using OnePlatform.Clearing.Payments.Domain.ValueObjects;
 using OnePlatform.Clearing.Shared.Domain.Entities;
