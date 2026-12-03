@@ -20,7 +20,7 @@ public sealed class InstitutionTests
     public void Create_ShouldReturnSuccess_WhenInstitutionIsValidNonMember()
     {
         // Act
-        var result = Institution.Create(
+        var result = Institution.Register(
             CreateName(),
             CreateRoutingNumber(),
             isMember: false,
@@ -39,7 +39,7 @@ public sealed class InstitutionTests
     public void Create_ShouldReturnSuccess_WhenInstitutionIsValidMember()
     {
         // Act
-        var result = Institution.Create(
+        var result = Institution.Register(
             CreateName(),
             CreateRoutingNumber(),
             isMember: true,
@@ -56,7 +56,7 @@ public sealed class InstitutionTests
     public void Create_ShouldReturnFailure_WhenNameIsNull()
     {
         // Act
-        var result = Institution.Create(
+        var result = Institution.Register(
             null!,
             CreateRoutingNumber(),
             isMember: false,
@@ -71,7 +71,7 @@ public sealed class InstitutionTests
     public void Create_ShouldReturnFailure_WhenRoutingNumberIsNull()
     {
         // Act
-        var result = Institution.Create(
+        var result = Institution.Register(
             CreateName(),
             null!,
             isMember: false,
@@ -89,7 +89,7 @@ public sealed class InstitutionTests
         var creationTime = Now.ToOffset(TimeSpan.FromHours(-5));
 
         // Act
-        var result = Institution.Create(
+        var result = Institution.Register(
             CreateName(),
             CreateRoutingNumber(),
             isMember: true,
@@ -110,7 +110,7 @@ public sealed class InstitutionTests
     public void EnrollAsMember_ShouldReturnSuccess_WhenInstitutionIsNotMember()
     {
         // Arrange
-        var institution = Institution.Create(
+        var institution = Institution.Register(
             CreateName(),
             CreateRoutingNumber(),
             isMember: false,
@@ -129,7 +129,7 @@ public sealed class InstitutionTests
     public void EnrollAsMember_ShouldNormalizeMembershipDateToUtc()
     {
         // Arrange
-        var institution = Institution.Create(
+        var institution = Institution.Register(
             CreateName(),
             CreateRoutingNumber(),
             isMember: false,
@@ -155,7 +155,7 @@ public sealed class InstitutionTests
     public void EnrollAsMember_ShouldReturnFailure_WhenInstitutionIsAlreadyMember()
     {
         // Arrange
-        var institution = Institution.Create(
+        var institution = Institution.Register(
             CreateName(),
             CreateRoutingNumber(),
             isMember: true,
@@ -173,7 +173,7 @@ public sealed class InstitutionTests
     public void EnrollAsMember_ShouldPreserveState_WhenEnrollmentFails()
     {
         // Arrange
-        var institution = Institution.Create(
+        var institution = Institution.Register(
             CreateName(),
             CreateRoutingNumber(),
             isMember: true,

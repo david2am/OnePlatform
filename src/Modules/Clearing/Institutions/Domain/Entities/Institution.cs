@@ -28,7 +28,7 @@ public sealed class Institution : AggregateRoot<InstitutionId>
     RoutingNumber = routingNumber;
   }
 
-  public static Result<Institution> Create(
+  public static Result<Institution> Register(
     Name name,
     RoutingNumber routingNumber,
     bool isMember,

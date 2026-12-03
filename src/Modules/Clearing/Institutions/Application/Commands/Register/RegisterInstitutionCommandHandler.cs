@@ -36,7 +36,7 @@ internal sealed class RegisterInstitutionCommandHandler : ICommandHandler<Regist
 
     // 2. Create the domain entity.
     var now = _timeProvider.GetUtcNow();
-    var result = Institution.Create(
+    var result = Institution.Register(
       command.Name,
       command.RoutingNumber,
       command.IsMember,
