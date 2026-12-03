@@ -1,6 +1,9 @@
 
+using OnePlatform.Clearing.Payments.Application.Errors;
+using OnePlatform.Clearing.Payments.Application.Persistence;
 using OnePlatform.Clearing.Payments.Domain.Entities;
 using OnePlatform.Clearing.Shared.Application.Abstractions;
+using OnePlatform.Clearing.Shared.Application.Exceptions;
 using OnePlatform.Clearing.Shared.Domain.Exceptions;
 
 namespace OnePlatform.Clearing.Payments.Application.Commands;
@@ -8,14 +11,17 @@ namespace OnePlatform.Clearing.Payments.Application.Commands;
 public sealed class ReceivePaymentHandler : ICommandHandler<ReceivePaymentCommand, Payment>
 {
   private readonly IPaymentRepository _payments;
+  private readonly IUnitOfWork _unitOfWork;
   private readonly TimeProvider _timeProvider;
 
   public ReceivePaymentHandler(
     IPaymentRepository payments,
+    IUnitOfWork unitOfWork,
     TimeProvider timeProvider
   )
   {
     _payments = payments;
+    _unitOfWork = unitOfWork;
     _timeProvider = timeProvider;
   }
 
@@ -43,7 +49,19 @@ public sealed class ReceivePaymentHandler : ICommandHandler<ReceivePaymentComman
 
     var payment = result.Value;
 
-    await _payments.AddAsync(payment, ct);
+    try
+    {
+      await _payments.AddAsync(payment, ct);
+      await _unitOfWork.SaveChangesAsync(ct);
+    }
+    catch (PersistenceConflictException ex)
+      when (ex.ConstraintName ==
+          PaymentPersistenceConstraints.UniquePayment)
+    {
+      return Result.Failure<Payment>(
+          PaymentApplicationErrors.PaymentAlreadyExists
+      );
+    }
 
     return Result.Success(payment);
   }

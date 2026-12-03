@@ -15,19 +15,10 @@ internal class PaymentRepository : IPaymentRepository
     _context = context;
   }
 
-  public async Task AddAsync(Payment payment, CancellationToken ct)
-  {
-    try
-    {
-        await _context.Payments.AddAsync(payment, ct);
-        await _context.SaveChangesAsync(ct);
-    }
-    catch (DbUpdateConcurrencyException)
-    {
-        // TODO: improve later
-        // return Result.Failure(PaymentErrors.ConcurrencyConflict);
-    }
-  }
+  public async Task AddAsync(
+    Payment payment,
+    CancellationToken ct
+  ) => await _context.Payments.AddAsync(payment, ct);
 
   public async Task<Payment?> GetByIdAsync(
     PaymentId id,
