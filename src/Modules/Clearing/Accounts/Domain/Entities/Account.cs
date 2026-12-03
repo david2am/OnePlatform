@@ -1,3 +1,4 @@
+
 using OnePlatform.Clearing.Accounts.Domain.Enums;
 using OnePlatform.Clearing.Accounts.Domain.ValueObjects;
 using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
@@ -19,7 +20,7 @@ public sealed class Account : AggregateRoot<AccountId>
     InstitutionId = null!;
     Currency = null!;
   }
-  // TODO: account life cycle, for example: active, frozen, closed
+
   private Account(
     AccountId id,
     InstitutionId institutionId,
@@ -36,20 +37,20 @@ public sealed class Account : AggregateRoot<AccountId>
   public static Result<Account> Open(
     InstitutionId institutionId,
     Currency currency,
-    DateTimeOffset openedAt,
-    DateTimeOffset now)
+    DateTimeOffset openedAt
+  )
   {
     if (institutionId is null)
-      return Result.Failure<Account>(AccountErrors.InstitutionRequired);
-    
+      return Result.Failure<Account>(
+          AccountErrors.InstitutionRequired);
+
     if (currency is null)
-      return Result.Failure<Account>(AccountErrors.CurrencyRequired);
+      return Result.Failure<Account>(
+          AccountErrors.CurrencyRequired);
 
     if (openedAt == default)
-      return Result.Failure<Account>(AccountErrors.OpenedAtRequired);
-
-    if (openedAt > now)
-      return Result.Failure<Account>(AccountErrors.OpenedAtInFuture);
+      return Result.Failure<Account>(
+          AccountErrors.OpenedAtRequired);
 
     return Result.Success(
       new Account(
@@ -61,32 +62,12 @@ public sealed class Account : AggregateRoot<AccountId>
     );
   }
 
-  public Result Freeze()
-  {
-    if (Status == AccountStatus.Closed)
-      return Result.Failure(AccountErrors.AccountClosed);
+  public Result Freeze() =>
+      TransitionTo(AccountStatus.Frozen);
 
-    if (Status == AccountStatus.Frozen)
-      return Result.Failure(AccountErrors.AlreadyFrozen);
+  public Result Unfreeze() =>
+      TransitionTo(AccountStatus.Active);
 
-    Status = AccountStatus.Frozen;
-    return Result.Success();
-  }
-
-  public Result Unfreeze()
-  {
-    if (Status == AccountStatus.Closed)
-      return Result.Failure(AccountErrors.AccountClosed);
-
-    if (Status != AccountStatus.Frozen)
-      return Result.Failure(AccountErrors.NotFrozen);
-
-    Status = AccountStatus.Active;
-    return Result.Success();
-  }
-
-  // The balance is derived from ledger entries, so the caller
-  // must calculate it and pass it in.
   public Result Close(long currentBalanceMinor)
   {
     if (Status == AccountStatus.Closed)
@@ -95,7 +76,28 @@ public sealed class Account : AggregateRoot<AccountId>
     if (currentBalanceMinor != 0)
       return Result.Failure(AccountErrors.BalanceNotZero);
 
-    Status = AccountStatus.Closed;
+    return TransitionTo(AccountStatus.Closed);
+  }
+
+  private Result TransitionTo(AccountStatus target)
+  {
+    var canTransition = (Status, target) switch
+    {
+      (AccountStatus.Active, AccountStatus.Frozen) => true,
+      (AccountStatus.Frozen, AccountStatus.Active) => true,
+
+      (AccountStatus.Active, AccountStatus.Closed) => true,
+      (AccountStatus.Frozen, AccountStatus.Closed) => true,
+
+      _ => false
+    };
+
+    if (!canTransition)
+      return Result.Failure(
+        AccountErrors.InvalidTransition(Status, target));
+
+    Status = target;
+
     return Result.Success();
   }
 }
@@ -103,7 +105,7 @@ public sealed class Account : AggregateRoot<AccountId>
 public static class AccountErrors
 {
   public static readonly Error InstitutionRequired = new(
-    "Account.InstitutionRequired", "Institution id is required.");
+    "Account.InstitutionRequired", "Institution is required.");
   
   public static readonly Error CurrencyRequired = new(
     "Account.CurrencyRequired",
@@ -112,12 +114,6 @@ public static class AccountErrors
   public static readonly Error AccountClosed = new(
     "Account.AccountClosed", "The account is closed.");
 
-  public static readonly Error AlreadyFrozen = new(
-    "Account.AlreadyFrozen", "The account is already frozen.");
-
-  public static readonly Error NotFrozen = new(
-    "Account.NotFrozen", "Only a frozen account can be unfrozen.");
-
   public static readonly Error BalanceNotZero = new(
     "Account.BalanceNotZero",
     "An account can only be closed when its balance is zero.");
@@ -125,7 +121,10 @@ public static class AccountErrors
   public static readonly Error OpenedAtRequired = new(
     "Account.OpenedAtRequired",
     "The opening date must be provided.");
-  public static readonly Error OpenedAtInFuture = new(
-    "Account.OpenedAtInFuture",
-    "The opening date cannot be in the future.");
+
+  public static Error InvalidTransition(
+    AccountStatus current,
+    AccountStatus target) => new(
+        "Account.InvalidTransition",
+        $"Cannot transition an account from {current} to {target}.");
 }

@@ -60,11 +60,9 @@ public sealed class OpenAccountCommandHandler
 
     // 4. Create account.
     var now = _timeProvider.GetUtcNow();
-
     var result = Account.Open(
       command.InstitutionId,
       command.Currency,
-      now,
       now
     );
 

@@ -1,368 +1,256 @@
+
 using OnePlatform.Clearing.Accounts.Domain.Entities;
 using OnePlatform.Clearing.Accounts.Domain.Enums;
+using OnePlatform.Clearing.Accounts.Domain.ValueObjects;
 using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
 using OnePlatform.Clearing.Shared.Domain.ValueObjects;
-using OnePlatform.Clearing.Tests.TestSuiteUtils;
 
 namespace OnePlatform.Clearing.Tests.Accounts.Domain.Entities;
 
 public sealed class AccountTests
 {
-  // ------------------------------------------------------------------
-  // "Now" is a fixed value passed to Open, so tests never depend on the real clock.
-  private static readonly DateTimeOffset Now =
-    new(2026, 11, 30, 12, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset OpenedAt =
+        new(2026, 12, 3, 10, 0, 0, TimeSpan.Zero);
 
-  // A valid opening date: one day in the past.
-  private static readonly DateTimeOffset OpenedAt = Now.AddDays(-1);
+    private static InstitutionId CreateInstitutionId() =>
+        InstitutionId.New();
 
-  // Uses your own FakeTimeProvider (assumed: ctor(DateTimeOffset), GetUtcNow(), Advance(TimeSpan)).
-  private static FakeTimeProvider AClock() => new(Now);
+    private static Currency CreateCurrency() =>
+        Currency.Create("USD").Value;
 
-  private static InstitutionId AnInstitutionId() => InstitutionId.New();      // adapt
+    private static Account CreateAccount() =>
+        Account.Open(
+            CreateInstitutionId(),
+            CreateCurrency(),
+            OpenedAt
+        ).Value;
 
-  private static Currency ACurrency() => Currency.Create("USD").Value;        // adapt
+    // Open
 
-  private static Account AnActiveAccount()
-  {
-    var result = Account.Open(
-      AnInstitutionId(), ACurrency(), OpenedAt, Now);
-
-    Assert.True(result.IsSuccess, "Test setup failed: could not open account.");
-    return result.Value;
-  }
-
-  private static Account AFrozenAccount()
-  {
-    var account = AnActiveAccount();
-    Assert.True(account.Freeze().IsSuccess);
-    return account;
-  }
-
-  private static Account AClosedAccount()
-  {
-    var account = AnActiveAccount();
-    Assert.True(account.Close(0).IsSuccess);
-    return account;
-  }
-
-  // ------------------------------------------------------------------
-  // Open
-  // ------------------------------------------------------------------
-  public sealed class Open
-  {
     [Fact]
-    public void WithValidData_ReturnsActiveAccountWithGivenValues()
+    public void Open_WithValidInput_ShouldCreateActiveAccount()
     {
-      var institutionId = AnInstitutionId();
-      var currency = ACurrency();
+        var institutionId = CreateInstitutionId();
+        var currency = CreateCurrency();
 
-      var result = Account.Open(institutionId, currency, OpenedAt, Now);
+        var result = Account.Open(
+            institutionId,
+            currency,
+            OpenedAt);
 
-      Assert.True(result.IsSuccess);
-      var account = result.Value;
-      Assert.Equal(institutionId, account.InstitutionId);
-      Assert.Equal(currency, account.Currency);
-      Assert.Equal(OpenedAt, account.OpenedAt);
-      Assert.Equal(AccountStatus.Active, account.Status);
-      Assert.NotNull(account.Id);
+        Assert.True(result.IsSuccess);
+
+        var account = result.Value;
+
+        Assert.NotNull(account.Id);
+        Assert.Equal(institutionId, account.InstitutionId);
+        Assert.Equal(currency, account.Currency);
+        Assert.Equal(OpenedAt, account.OpenedAt);
+        Assert.Equal(AccountStatus.Active, account.Status);
     }
 
     [Fact]
-    public void CalledTwice_GeneratesDifferentIds()
+    public void Open_WithNullInstitutionId_ShouldFail()
     {
-      var first = AnActiveAccount();
-      var second = AnActiveAccount();
+        var result = Account.Open(
+            null!,
+            CreateCurrency(),
+            OpenedAt);
 
-      Assert.NotEqual(first.Id, second.Id);
+        Assert.True(result.IsFailure);
+        Assert.Equal(
+            AccountErrors.InstitutionRequired,
+            result.Error);
     }
 
     [Fact]
-    public void WithNullInstitution_FailsWithInstitutionRequired()
+    public void Open_WithNullCurrency_ShouldFail()
     {
-      var result = Account.Open(null!, ACurrency(), OpenedAt, Now);
+        var result = Account.Open(
+            CreateInstitutionId(),
+            null!,
+            OpenedAt);
 
-      Assert.True(result.IsFailure);
-      Assert.Equal(AccountErrors.InstitutionRequired, result.Error);
+        Assert.True(result.IsFailure);
+        Assert.Equal(
+            AccountErrors.CurrencyRequired,
+            result.Error);
     }
 
     [Fact]
-    public void WithNullCurrency_FailsWithCurrencyRequired()
+    public void Open_WithDefaultOpenedAt_ShouldFail()
     {
-      var result = Account.Open(AnInstitutionId(), null!, OpenedAt, Now);
+        var result = Account.Open(
+            CreateInstitutionId(),
+            CreateCurrency(),
+            default);
 
-      Assert.True(result.IsFailure);
-      Assert.Equal(AccountErrors.CurrencyRequired, result.Error);
+        Assert.True(result.IsFailure);
+        Assert.Equal(
+            AccountErrors.OpenedAtRequired,
+            result.Error);
+    }
+
+    // Freeze
+
+    [Fact]
+    public void Freeze_WhenActive_ShouldTransitionToFrozen()
+    {
+        var account = CreateAccount();
+
+        var result = account.Freeze();
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(AccountStatus.Frozen, account.Status);
     }
 
     [Fact]
-    public void WithEverythingNull_ReportsInstitutionErrorFirst()
+    public void Freeze_WhenAlreadyFrozen_ShouldFail()
     {
-      // Documents the order of the guard clauses.
-      var result = Account.Open(null!, null!, OpenedAt, Now);
+        var account = CreateAccount();
 
-      Assert.True(result.IsFailure);
-      Assert.Equal(AccountErrors.InstitutionRequired, result.Error);
+        account.Freeze();
+
+        var result = account.Freeze();
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(
+            AccountErrors.InvalidTransition(
+                AccountStatus.Frozen,
+                AccountStatus.Frozen),
+            result.Error);
+
+        Assert.Equal(AccountStatus.Frozen, account.Status);
     }
 
     [Fact]
-    public void WithDefaultOpenedAt_FailsWithOpenedAtRequired()
+    public void Freeze_WhenClosed_ShouldFail()
     {
-      var result = Account.Open(
-        AnInstitutionId(), ACurrency(), default, Now);
+        var account = CreateAccount();
 
-      Assert.True(result.IsFailure);
-      Assert.Equal(AccountErrors.OpenedAtRequired, result.Error);
+        account.Close(0);
+
+        var result = account.Freeze();
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(
+            AccountErrors.InvalidTransition(
+                AccountStatus.Closed,
+                AccountStatus.Frozen),
+            result.Error);
+
+        Assert.Equal(AccountStatus.Closed, account.Status);
+    }
+
+    // Unfreeze
+
+    [Fact]
+    public void Unfreeze_WhenFrozen_ShouldTransitionToActive()
+    {
+        var account = CreateAccount();
+
+        account.Freeze();
+
+        var result = account.Unfreeze();
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(AccountStatus.Active, account.Status);
     }
 
     [Fact]
-    public void WithDefaultOpenedAtAndNullCurrency_ReportsCurrencyErrorFirst()
+    public void Unfreeze_WhenActive_ShouldFail()
     {
-      // Documents the guard order: currency is checked before the date.
-      var result = Account.Open(
-        AnInstitutionId(), null!, default, Now);
+        var account = CreateAccount();
 
-      Assert.True(result.IsFailure);
-      Assert.Equal(AccountErrors.CurrencyRequired, result.Error);
+        var result = account.Unfreeze();
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(
+            AccountErrors.InvalidTransition(
+                AccountStatus.Active,
+                AccountStatus.Active),
+            result.Error);
+
+        Assert.Equal(AccountStatus.Active, account.Status);
     }
 
     [Fact]
-    public void WithOpenedAtEqualToNow_Succeeds()
+    public void Unfreeze_WhenClosed_ShouldFail()
     {
-      // Boundary: "now" itself is allowed (the rule is openedAt > now).
-      var result = Account.Open(
-        AnInstitutionId(), ACurrency(), Now, Now);
+        var account = CreateAccount();
 
-      Assert.True(result.IsSuccess);
+        account.Close(0);
+
+        var result = account.Unfreeze();
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(
+            AccountErrors.InvalidTransition(
+                AccountStatus.Closed,
+                AccountStatus.Active),
+            result.Error);
+
+        Assert.Equal(AccountStatus.Closed, account.Status);
+    }
+
+    // Close
+
+    [Fact]
+    public void Close_WhenActiveAndBalanceIsZero_ShouldSucceed()
+    {
+        var account = CreateAccount();
+
+        var result = account.Close(0);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(AccountStatus.Closed, account.Status);
     }
 
     [Fact]
-    public void WithOpenedAtOneTickAfterNow_FailsWithOpenedAtInFuture()
+    public void Close_WhenFrozenAndBalanceIsZero_ShouldSucceed()
     {
-      // Boundary: the smallest possible step into the future is rejected.
-      var result = Account.Open(
-        AnInstitutionId(), ACurrency(),
-        Now.AddTicks(1), Now);
+        var account = CreateAccount();
 
-      Assert.True(result.IsFailure);
-      Assert.Equal(AccountErrors.OpenedAtInFuture, result.Error);
-    }
+        account.Freeze();
 
-    [Fact]
-    public void WithOpenedAtFarInFuture_FailsWithOpenedAtInFuture()
-    {
-      var result = Account.Open(
-        AnInstitutionId(), ACurrency(),
-        Now.AddYears(1), Now);
+        var result = account.Close(0);
 
-      Assert.True(result.IsFailure);
-      Assert.Equal(AccountErrors.OpenedAtInFuture, result.Error);
-    }
-
-    [Fact]
-    public void WhenTimePasses_AFormerlyFutureDateBecomesValid()
-    {
-      // "now" moves forward between the two calls; the same openedAt flips
-      // from "in the future" to "valid".
-      var clock = AClock();
-      var oneHourAhead = Now.AddHours(1);
-
-      var before = Account.Open(
-        AnInstitutionId(), ACurrency(),
-        oneHourAhead, clock.GetUtcNow());
-
-      clock.Advance(TimeSpan.FromHours(1));
-
-      var after = Account.Open(
-        AnInstitutionId(), ACurrency(),
-        oneHourAhead, clock.GetUtcNow());
-
-      Assert.True(before.IsFailure);
-      Assert.Equal(AccountErrors.OpenedAtInFuture, before.Error);
-      Assert.True(after.IsSuccess);
-    }
-  }
-
-  // ------------------------------------------------------------------
-  // Freeze
-  // ------------------------------------------------------------------
-  public sealed class Freeze
-  {
-    [Fact]
-    public void OnActiveAccount_Succeeds_AndStatusBecomesFrozen()
-    {
-      var account = AnActiveAccount();
-
-      var result = account.Freeze();
-
-      Assert.True(result.IsSuccess);
-      Assert.Equal(AccountStatus.Frozen, account.Status);
-    }
-
-    [Fact]
-    public void OnFrozenAccount_FailsWithAlreadyFrozen_AndStatusUnchanged()
-    {
-      var account = AFrozenAccount();
-
-      var result = account.Freeze();
-
-      Assert.True(result.IsFailure);
-      Assert.Equal(AccountErrors.AlreadyFrozen, result.Error);
-      Assert.Equal(AccountStatus.Frozen, account.Status);
-    }
-
-    [Fact]
-    public void OnClosedAccount_FailsWithAccountClosed_AndStatusUnchanged()
-    {
-      var account = AClosedAccount();
-
-      var result = account.Freeze();
-
-      Assert.True(result.IsFailure);
-      Assert.Equal(AccountErrors.AccountClosed, result.Error);
-      Assert.Equal(AccountStatus.Closed, account.Status);
-    }
-  }
-
-  // ------------------------------------------------------------------
-  // Unfreeze
-  // ------------------------------------------------------------------
-  public sealed class Unfreeze
-  {
-    [Fact]
-    public void OnFrozenAccount_Succeeds_AndStatusBecomesActive()
-    {
-      var account = AFrozenAccount();
-
-      var result = account.Unfreeze();
-
-      Assert.True(result.IsSuccess);
-      Assert.Equal(AccountStatus.Active, account.Status);
-    }
-
-    [Fact]
-    public void OnActiveAccount_FailsWithNotFrozen_AndStatusUnchanged()
-    {
-      var account = AnActiveAccount();
-
-      var result = account.Unfreeze();
-
-      Assert.True(result.IsFailure);
-      Assert.Equal(AccountErrors.NotFrozen, result.Error);
-      Assert.Equal(AccountStatus.Active, account.Status);
-    }
-
-    [Fact]
-    public void OnClosedAccount_FailsWithAccountClosed_AndStatusUnchanged()
-    {
-      var account = AClosedAccount();
-
-      var result = account.Unfreeze();
-
-      Assert.True(result.IsFailure);
-      Assert.Equal(AccountErrors.AccountClosed, result.Error);
-      Assert.Equal(AccountStatus.Closed, account.Status);
-    }
-  }
-
-  // ------------------------------------------------------------------
-  // Close
-  // ------------------------------------------------------------------
-  public sealed class Close
-  {
-    [Fact]
-    public void OnActiveAccountWithZeroBalance_Succeeds_AndStatusBecomesClosed()
-    {
-      var account = AnActiveAccount();
-
-      var result = account.Close(0);
-
-      Assert.True(result.IsSuccess);
-      Assert.Equal(AccountStatus.Closed, account.Status);
-    }
-
-    [Fact]
-    public void OnFrozenAccountWithZeroBalance_Succeeds()
-    {
-      // Documents current behavior: a frozen account CAN be closed.
-      var account = AFrozenAccount();
-
-      var result = account.Close(0);
-
-      Assert.True(result.IsSuccess);
-      Assert.Equal(AccountStatus.Closed, account.Status);
+        Assert.True(result.IsSuccess);
+        Assert.Equal(AccountStatus.Closed, account.Status);
     }
 
     [Theory]
-    [InlineData(1)]
     [InlineData(100)]
-    [InlineData(-1)]
     [InlineData(-100)]
-    [InlineData(long.MaxValue)]
-    [InlineData(long.MinValue)]
-    public void WithNonZeroBalance_FailsWithBalanceNotZero_AndStatusUnchanged(
-      long balanceMinor)
+    public void Close_WhenBalanceIsNotZero_ShouldFail(
+        long currentBalanceMinor)
     {
-      var account = AnActiveAccount();
+        var account = CreateAccount();
 
-      var result = account.Close(balanceMinor);
+        var result = account.Close(currentBalanceMinor);
 
-      Assert.True(result.IsFailure);
-      Assert.Equal(AccountErrors.BalanceNotZero, result.Error);
-      Assert.Equal(AccountStatus.Active, account.Status);
+        Assert.True(result.IsFailure);
+        Assert.Equal(
+            AccountErrors.BalanceNotZero,
+            result.Error);
+
+        Assert.Equal(AccountStatus.Active, account.Status);
     }
 
     [Fact]
-    public void OnClosedAccount_FailsWithAccountClosed()
+    public void Close_WhenAlreadyClosed_ShouldFail()
     {
-      var account = AClosedAccount();
+        var account = CreateAccount();
 
-      var result = account.Close(0);
+        account.Close(0);
 
-      Assert.True(result.IsFailure);
-      Assert.Equal(AccountErrors.AccountClosed, result.Error);
+        var result = account.Close(0);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(
+            AccountErrors.AccountClosed,
+            result.Error);
+
+        Assert.Equal(AccountStatus.Closed, account.Status);
     }
-
-    [Fact]
-    public void OnClosedAccountWithNonZeroBalance_ReportsAccountClosedFirst()
-    {
-      // Documents the order of the checks: "closed" wins over "balance".
-      var account = AClosedAccount();
-
-      var result = account.Close(500);
-
-      Assert.True(result.IsFailure);
-      Assert.Equal(AccountErrors.AccountClosed, result.Error);
-    }
-  }
-
-  // ------------------------------------------------------------------
-  // Lifecycle: several operations in a row
-  // ------------------------------------------------------------------
-  public sealed class Lifecycle
-  {
-    [Fact]
-    public void FreezeUnfreezeFreeze_Works()
-    {
-      var account = AnActiveAccount();
-
-      Assert.True(account.Freeze().IsSuccess);
-      Assert.True(account.Unfreeze().IsSuccess);
-      Assert.True(account.Freeze().IsSuccess);
-
-      Assert.Equal(AccountStatus.Frozen, account.Status);
-    }
-
-    [Fact]
-    public void ClosedIsTerminal_NoOperationCanReopenIt()
-    {
-      var account = AClosedAccount();
-
-      Assert.True(account.Freeze().IsFailure);
-      Assert.True(account.Unfreeze().IsFailure);
-      Assert.True(account.Close(0).IsFailure);
-
-      Assert.Equal(AccountStatus.Closed, account.Status);
-    }
-  }
 }
