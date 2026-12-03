@@ -5,7 +5,8 @@ using OnePlatform.Clearing.Shared.Application.Abstractions;
 
 namespace OnePlatform.Clearing.Accounts.Application.Commands;
 
-public sealed record UpdateAccountStatusCommand(
+public sealed record ChangeAccountStatusCommand(
   AccountId Id,
-  AccountStatus TargetStatus
+  AccountStatus Status,
+  string Reason
 ) : ICommand<Account>;

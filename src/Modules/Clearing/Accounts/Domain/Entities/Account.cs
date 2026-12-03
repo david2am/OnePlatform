@@ -63,13 +63,13 @@ public sealed class Account : AggregateRoot<AccountId>
     );
   }
 
-  public Result Freeze() =>
-      TransitionTo(AccountStatus.Frozen);
+  public Result Freeze(string? reason) =>
+      TransitionTo(AccountStatus.Frozen, reason);
 
-  public Result Unfreeze() =>
-      TransitionTo(AccountStatus.Active);
+  public Result Unfreeze(string? reason) =>
+      TransitionTo(AccountStatus.Active, reason);
 
-  public Result Close(long currentBalanceMinor)
+  public Result Close(long currentBalanceMinor, string? reason)
   {
     if (Status == AccountStatus.Closed)
       return Result.Failure(AccountErrors.AccountClosed);
@@ -77,10 +77,10 @@ public sealed class Account : AggregateRoot<AccountId>
     if (currentBalanceMinor != 0)
       return Result.Failure(AccountErrors.BalanceNotZero);
 
-    return TransitionTo(AccountStatus.Closed);
+    return TransitionTo(AccountStatus.Closed, reason);
   }
 
-  private Result TransitionTo(AccountStatus target)
+  private Result TransitionTo(AccountStatus target, string? reason)
   {
     var canTransition = (Status, target) switch
     {
@@ -106,6 +106,7 @@ public sealed class Account : AggregateRoot<AccountId>
           Id,
           previousStatus,
           target,
+          reason,
           DateTimeOffset.UtcNow));
 
     return Result.Success();

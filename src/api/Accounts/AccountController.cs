@@ -1,6 +1,8 @@
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using OnePlatform.Clearing.Accounts.Application.Commands;
 using OnePlatform.Clearing.Accounts.Application.Queries;
+using OnePlatform.Clearing.Accounts.Domain.ValueObjects;
 using OnePlatform.Clearing.Shared.Domain.Exceptions;
 
 namespace OnePlatform.Api.Accounts;
@@ -24,7 +26,32 @@ public sealed class AccountController(ISender sender) : ControllerBase
 
     return result.IsSuccess
       ? Ok(result.Value)
-      : BadRequest();
+      : BadRequest(result.Error);
+  }
+
+  [HttpPut("{id:guid}/status")]
+  public async Task<IActionResult> UpdateStatus(
+    Guid id,
+    [FromBody] ChangeAccountStatusRequest request,
+    CancellationToken ct
+  )
+  {
+    var accountId = AccountId.Create(id);
+    if (accountId.IsFailure)
+      return ToProblem(accountId.Error);
+
+    var command = new ChangeAccountStatusCommand(
+      accountId.Value,
+      request.Status,
+      request.Reason
+    );
+
+    var result = await sender.Send(command, ct);
+
+    if (result.IsFailure)
+        return BadRequest(result.Error);
+
+    return NoContent();
   }
 
   [HttpGet("id:guid")]

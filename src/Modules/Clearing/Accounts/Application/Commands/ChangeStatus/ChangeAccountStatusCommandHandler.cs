@@ -6,13 +6,13 @@ using OnePlatform.Clearing.Shared.Domain.Exceptions;
 
 namespace OnePlatform.Clearing.Accounts.Application.Commands;
 
-public sealed class UpdateAccountStatusCommandHandler
-  : ICommandHandler<UpdateAccountStatusCommand, Account>
+public sealed class ChangeAccountStatusCommandHandler
+  : ICommandHandler<ChangeAccountStatusCommand, Account>
 {
   private readonly IAccountRepository _accounts;
   private readonly IUnitOfWork _unitOfWork;
 
-  public UpdateAccountStatusCommandHandler(
+  public ChangeAccountStatusCommandHandler(
     IAccountRepository accountRepository,
     IUnitOfWork unitOfWork
   )
@@ -22,7 +22,7 @@ public sealed class UpdateAccountStatusCommandHandler
   }
 
   public async Task<Result<Account>> Handle(
-    UpdateAccountStatusCommand command,
+    ChangeAccountStatusCommand command,
     CancellationToken ct
   )
   {
@@ -46,11 +46,11 @@ public sealed class UpdateAccountStatusCommandHandler
     // }
 
     // 3. Execute the requested domain operation.
-    var result = command.TargetStatus switch
+    var result = command.Status switch
     {
-        AccountStatus.Active => account.Unfreeze(),
-        AccountStatus.Frozen => account.Freeze(),
-        // AccountStatus.Closed => account.Close(currentBalanceMinor), TODO: uncomment when _ledger exists
+        AccountStatus.Active => account.Unfreeze(command.Reason),
+        AccountStatus.Frozen => account.Freeze(command.Reason),
+        // AccountStatus.Closed => account.Close(currentBalanceMinor, command.Reason), TODO: uncomment when _ledger exists
         _ => Result.Failure(AccountApplicationErrors.InvalidStatus)
     };
 

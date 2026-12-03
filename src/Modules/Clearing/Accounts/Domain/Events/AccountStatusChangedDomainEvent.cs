@@ -8,5 +8,6 @@ public sealed record AccountStatusChangedDomainEvent(
     AccountId AccountId,
     AccountStatus PreviousStatus,
     AccountStatus NewStatus,
+    string? Reason,
     DateTimeOffset OccurredAt
 ) : IDomainEvent;

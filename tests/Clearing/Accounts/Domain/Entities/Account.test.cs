@@ -1,7 +1,6 @@
 
 using OnePlatform.Clearing.Accounts.Domain.Entities;
 using OnePlatform.Clearing.Accounts.Domain.Enums;
-using OnePlatform.Clearing.Accounts.Domain.ValueObjects;
 using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
 using OnePlatform.Clearing.Shared.Domain.ValueObjects;
 
@@ -98,7 +97,7 @@ public sealed class AccountTests
     {
         var account = CreateAccount();
 
-        var result = account.Freeze();
+        var result = account.Freeze("just because");
 
         Assert.True(result.IsSuccess);
         Assert.Equal(AccountStatus.Frozen, account.Status);
@@ -109,9 +108,9 @@ public sealed class AccountTests
     {
         var account = CreateAccount();
 
-        account.Freeze();
+        account.Freeze("just because");
 
-        var result = account.Freeze();
+        var result = account.Freeze("just because");
 
         Assert.True(result.IsFailure);
         Assert.Equal(
@@ -128,9 +127,9 @@ public sealed class AccountTests
     {
         var account = CreateAccount();
 
-        account.Close(0);
+        account.Close(0, "just because");
 
-        var result = account.Freeze();
+        var result = account.Freeze("just because");
 
         Assert.True(result.IsFailure);
         Assert.Equal(
@@ -149,9 +148,9 @@ public sealed class AccountTests
     {
         var account = CreateAccount();
 
-        account.Freeze();
+        account.Freeze("just because");
 
-        var result = account.Unfreeze();
+        var result = account.Unfreeze("just because");
 
         Assert.True(result.IsSuccess);
         Assert.Equal(AccountStatus.Active, account.Status);
@@ -162,7 +161,7 @@ public sealed class AccountTests
     {
         var account = CreateAccount();
 
-        var result = account.Unfreeze();
+        var result = account.Unfreeze("just because");
 
         Assert.True(result.IsFailure);
         Assert.Equal(
@@ -179,9 +178,9 @@ public sealed class AccountTests
     {
         var account = CreateAccount();
 
-        account.Close(0);
+        account.Close(0, "just because");
 
-        var result = account.Unfreeze();
+        var result = account.Unfreeze("just because");
 
         Assert.True(result.IsFailure);
         Assert.Equal(
@@ -200,7 +199,7 @@ public sealed class AccountTests
     {
         var account = CreateAccount();
 
-        var result = account.Close(0);
+        var result = account.Close(0, "just because");
 
         Assert.True(result.IsSuccess);
         Assert.Equal(AccountStatus.Closed, account.Status);
@@ -211,9 +210,9 @@ public sealed class AccountTests
     {
         var account = CreateAccount();
 
-        account.Freeze();
+        account.Freeze("just because");
 
-        var result = account.Close(0);
+        var result = account.Close(0, "just because");
 
         Assert.True(result.IsSuccess);
         Assert.Equal(AccountStatus.Closed, account.Status);
@@ -227,7 +226,7 @@ public sealed class AccountTests
     {
         var account = CreateAccount();
 
-        var result = account.Close(currentBalanceMinor);
+        var result = account.Close(currentBalanceMinor, "just because");
 
         Assert.True(result.IsFailure);
         Assert.Equal(
@@ -242,9 +241,9 @@ public sealed class AccountTests
     {
         var account = CreateAccount();
 
-        account.Close(0);
+        account.Close(0, "just because");
 
-        var result = account.Close(0);
+        var result = account.Close(0, "just because");
 
         Assert.True(result.IsFailure);
         Assert.Equal(
