@@ -1,8 +1,9 @@
-using OnePlatform.Clearing.Accounts.Application;
 using OnePlatform.Clearing.Accounts.Application.Errors;
+using OnePlatform.Clearing.Accounts.Application.Persistence;
 using OnePlatform.Clearing.Accounts.Domain.Entities;
 using OnePlatform.Clearing.Institutions.Application;
 using OnePlatform.Clearing.Shared.Application.Abstractions;
+using OnePlatform.Clearing.Shared.Application.Exceptions;
 using OnePlatform.Clearing.Shared.Domain.Exceptions;
 
 namespace OnePlatform.Clearing.Accounts.Application.Commands;
@@ -12,25 +13,28 @@ public sealed class OpenAccountCommandHandler
 {
   private readonly IAccountRepository _accounts;
   private readonly IInstitutionRepository _institutions;
+  private readonly IUnitOfWork _unitOfWork;
   private readonly TimeProvider _timeProvider;
 
   public OpenAccountCommandHandler(
     IAccountRepository accountRepository,
     IInstitutionRepository institutionRepository,
+    IUnitOfWork unitOfWork,
     TimeProvider timeProvider
   )
   {
     _accounts = accountRepository;
     _institutions = institutionRepository;
+    _unitOfWork = unitOfWork;
     _timeProvider = timeProvider;
   }
 
   public async Task<Result<Account>> Handle(
     OpenAccountCommand command,
-    CancellationToken ct = default
+    CancellationToken ct
   )
   {
-    // 1. Check that institution exist
+    // 1. Verify institution exists.
     var institution = await _institutions.GetByIdAsync(
         command.InstitutionId,
         ct
@@ -39,12 +43,12 @@ public sealed class OpenAccountCommandHandler
       return Result.Failure<Account>(
         AccountApplicationErrors.InstitutionNotFound);
 
-    // 2. Check that institution is a member
+    // 2. Verify institution eligibility.
     if (!institution.IsMember)
       return Result.Failure<Account>(
         AccountApplicationErrors.InstitutionNotEligible);
 
-    // 3. Check uniqueness business rule
+    // 3. Check account uniqueness.
     var exists = await _accounts.ExistsAsync(
       command.InstitutionId,
       command.Currency,
@@ -53,15 +57,15 @@ public sealed class OpenAccountCommandHandler
     if (exists)
       return Result.Failure<Account>(
         AccountApplicationErrors.AccountAlreadyExists);
-    
-    // 4. Create the Account Aggregate
-    var openedAt = _timeProvider.GetUtcNow();
+
+    // 4. Create account.
+    var now = _timeProvider.GetUtcNow();
 
     var result = Account.Open(
       command.InstitutionId,
       command.Currency,
-      openedAt,
-      openedAt
+      now,
+      now
     );
 
     if (result.IsFailure)
@@ -70,7 +74,19 @@ public sealed class OpenAccountCommandHandler
     var account = result.Value;
 
     // 5. Persist.
-    await _accounts.AddAsync(account, ct);
+    try
+    {
+      await _accounts.AddAsync(account, ct);
+      await _unitOfWork.SaveChangesAsync(ct);
+    }
+    catch (PersistenceConflictException ex)
+      when (ex.ConstraintName ==
+          AccountPersistenceConstraints.UniqueInstitutionCurrency)
+    {
+      return Result.Failure<Account>(
+          AccountApplicationErrors.AccountAlreadyExists
+      );
+    }
 
     return Result.Success(account);
   }
