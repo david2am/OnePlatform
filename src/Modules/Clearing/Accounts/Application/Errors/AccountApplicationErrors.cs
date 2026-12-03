@@ -8,6 +8,15 @@ public static class AccountApplicationErrors
         new("Account.AlreadyExists",
             "An account already exists for this institution and currency.");
 
+    public static readonly Error AccountNotFound =
+        new("Account.NotFound",
+            "The account doesn't exist.");
+
+    public static readonly Error InvalidStatus =
+        new("Account.InvalidStatus",
+            "Invalid account status transition"
+        );
+
     public static readonly Error InstitutionNotFound =
         new("Account.InstitutionNotFound",
             "The associated institution does not exist.");
