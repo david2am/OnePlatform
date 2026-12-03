@@ -42,7 +42,6 @@ public sealed class GetAccountsByIdQueryHandler
     var response = new AccountResponse(
       account.Id,
       account.InstitutionId,
-      account.AccountNumber,
       account.Currency,
       account.Status,
       account.OpenedAt

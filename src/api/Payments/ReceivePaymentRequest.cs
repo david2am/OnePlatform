@@ -66,7 +66,7 @@ public sealed record ReceivePaymentRequest(
                 senderInstitutionIdResult.Error
             );
         
-        var debtorAccountNumberResult = PartyAccountNumber.Create(DebtorAccountNumber);
+        var debtorAccountNumberResult = AccountNumber.Create(DebtorAccountNumber);
         if (debtorAccountNumberResult.IsFailure)
             return Result.Failure<ReceivePaymentCommand>(
                 debtorAccountNumberResult.Error
@@ -94,7 +94,7 @@ public sealed record ReceivePaymentRequest(
             return Result.Failure<ReceivePaymentCommand>(
                 debtorResult.Error);
 
-        var creditorAccountNumberResult = PartyAccountNumber.Create(CreditorAccountNumber);
+        var creditorAccountNumberResult = AccountNumber.Create(CreditorAccountNumber);
         if (creditorAccountNumberResult.IsFailure)
             return Result.Failure<ReceivePaymentCommand>(
                 creditorAccountNumberResult.Error

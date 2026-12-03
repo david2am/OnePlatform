@@ -36,7 +36,6 @@ public sealed class GetAccountsByInstitutionIdQueryHandler
       .Select(a => new AccountResponse(
         a.Id,
         a.InstitutionId,
-        a.AccountNumber,
         a.Currency,
         a.Status,
         a.OpenedAt))

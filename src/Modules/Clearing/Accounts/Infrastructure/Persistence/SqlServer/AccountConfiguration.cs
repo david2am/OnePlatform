@@ -24,14 +24,6 @@ public sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
                .OnDelete(DeleteBehavior.Restrict);
 
         // Plain columns
-        builder.Property(a => a.AccountNumber)
-               .HasConversion(
-                     accountNumber => accountNumber.Value,
-                     value => AccountNumber.Create(value).Value)
-               .HasMaxLength(17)
-               .IsUnicode(false)
-               .IsRequired();
-
         builder.Property(a => a.Currency)
                .IsRequired();
 
@@ -43,13 +35,10 @@ public sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
         builder.Property(a => a.OpenedAt)
                .IsRequired();
 
-        // Rule 1: an account number is unique inside one institution
-        builder.HasIndex(a => new { a.InstitutionId, a.AccountNumber })
-               .IsUnique();
-
-        // Rule 2: one account per currency per institution
+        // Rule 1: one account per currency per institution
         builder.HasIndex(a => new { a.InstitutionId, a.Currency })
-               .IsUnique();
+               .IsUnique()
+               .HasDatabaseName("UX_Accounts_InstitutionId_Currency");
 
         // should NOT block opening a new one in the same currency:
         //

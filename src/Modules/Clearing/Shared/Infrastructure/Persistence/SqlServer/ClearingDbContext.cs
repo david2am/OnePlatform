@@ -64,7 +64,7 @@ public class ClearingDbContext : DbContext
     configurationBuilder.Properties<Name>()
       .HaveConversion<NameConverter>();
 
-    configurationBuilder.Properties<PartyAccountNumber>()
+    configurationBuilder.Properties<AccountNumber>()
       .HaveConversion<PartyAccountNumberConverter>();
   }
 }

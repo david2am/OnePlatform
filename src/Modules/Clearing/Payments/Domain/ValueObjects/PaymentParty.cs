@@ -6,31 +6,29 @@ namespace OnePlatform.Clearing.Payments.Domain.ValueObjects;
 
 public sealed record PaymentParty
 {
-  // don't confuse PartyAccountNumber with Account.AccountNumber.
-  // the first is the institution customer's account number
-  // the second one is a business identifier
-  public PartyAccountNumber PartyAccountNumber { get; }
+  // this is the institution's customer account number
+  public AccountNumber AccountNumber { get; }
   public Name Name { get; }
   public InstitutionId InstitutionId { get; }
 
   private PaymentParty()
   {
-    PartyAccountNumber = null!;
+    AccountNumber = null!;
     Name = null!;
     InstitutionId = null!;
   }
   private PaymentParty(
-    PartyAccountNumber accountNumber,
+    AccountNumber accountNumber,
     Name name,
     InstitutionId institutionId)
   {
-    PartyAccountNumber = accountNumber;
+    AccountNumber = accountNumber;
     Name = name;
     InstitutionId = institutionId;
   }
 
   public static Result<PaymentParty> Create(
-    PartyAccountNumber accountNumber,
+    AccountNumber accountNumber,
     Name name,
     InstitutionId institutionId
   )

@@ -1,6 +1,6 @@
 using OnePlatform.Clearing.Accounts.Domain.ValueObjects;
 using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
-using OnePlatform.Clearing.Payments.Domain.DomainEvents;
+using OnePlatform.Clearing.Payments.Domain.Events;
 using OnePlatform.Clearing.Payments.Domain.Entities;
 using OnePlatform.Clearing.Payments.Domain.Enums;
 using OnePlatform.Clearing.Payments.Domain.ValueObjects;
@@ -977,7 +977,7 @@ private static IReadOnlyCollection<ParticipantInput> CreateDefaultParticipants(
     string accountNumber,
     string name)
   {
-    var partyAccountNumber = PartyAccountNumber.Create(accountNumber).Value;
+    var partyAccountNumber = AccountNumber.Create(accountNumber).Value;
     var partyName = Name.Create(name).Value;
     var partyResult = PaymentParty.Create(partyAccountNumber, partyName, institutionId);
     Assert.True(partyResult.IsSuccess);

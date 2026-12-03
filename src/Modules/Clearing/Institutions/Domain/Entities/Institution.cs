@@ -28,7 +28,7 @@ public sealed class Institution : AggregateRoot<InstitutionId>
     RoutingNumber = routingNumber;
   }
 
-  public static Result<Institution> Create(
+  public static Result<Institution> Register(
     Name name,
     RoutingNumber routingNumber,
     bool isMember,
@@ -93,9 +93,4 @@ public static class InstitutionErrors
   public static readonly Error AlreadyMember = new(
     "Institution.AlreadyMember",
     "Institution is already a member.");
-  
-  public static readonly Error AlreadyExists = new(
-    "Institution.AlreadyExists",
-    "An institution with this routing number already exists."
-  );
 }
