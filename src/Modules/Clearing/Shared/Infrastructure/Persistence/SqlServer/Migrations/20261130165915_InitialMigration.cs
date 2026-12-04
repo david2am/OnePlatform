@@ -126,7 +126,7 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
                 });
 
             migrationBuilder.CreateTable(
-                name: "Participants",
+                name: "PaymentAgents",
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
@@ -138,22 +138,22 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_Participants", x => x.Id);
-                    table.UniqueConstraint("AK_Participants_Id_InstitutionId", x => new { x.Id, x.InstitutionId });
+                    table.PrimaryKey("PK_agents", x => x.Id);
+                    table.UniqueConstraint("AK_agents_Id_InstitutionId", x => new { x.Id, x.InstitutionId });
                     table.ForeignKey(
-                        name: "FK_Participants_Accounts_AccountId_InstitutionId",
+                        name: "FK_agents_Accounts_AccountId_InstitutionId",
                         columns: x => new { x.AccountId, x.InstitutionId },
                         principalTable: "Accounts",
                         principalColumns: new[] { "Id", "InstitutionId" },
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_Participants_Institutions_InstitutionId",
+                        name: "FK_agents_Institutions_InstitutionId",
                         column: x => x.InstitutionId,
                         principalTable: "Institutions",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_Participants_Payments_PaymentId",
+                        name: "FK_agents_Payments_PaymentId",
                         column: x => x.PaymentId,
                         principalTable: "Payments",
                         principalColumn: "Id",
@@ -179,18 +179,18 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_Participants_AccountId_InstitutionId",
-                table: "Participants",
+                name: "IX_agents_AccountId_InstitutionId",
+                table: "PaymentAgents",
                 columns: new[] { "AccountId", "InstitutionId" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_Participants_InstitutionId",
-                table: "Participants",
+                name: "IX_agents_InstitutionId",
+                table: "PaymentAgents",
                 column: "InstitutionId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Participants_PaymentId_InstitutionId",
-                table: "Participants",
+                name: "IX_agents_PaymentId_InstitutionId",
+                table: "PaymentAgents",
                 columns: new[] { "PaymentId", "InstitutionId" },
                 unique: true);
 
@@ -226,7 +226,7 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
-                name: "Participants");
+                name: "PaymentAgents");
 
             migrationBuilder.DropTable(
                 name: "StatusEvents");

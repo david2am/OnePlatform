@@ -87,7 +87,7 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
                         });
                 });
 
-            modelBuilder.Entity("OnePlatform.Clearing.Payments.Domain.Entities.Participant", b =>
+            modelBuilder.Entity("OnePlatform.Clearing.Payments.Domain.Entities.PaymentAgent", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
@@ -123,7 +123,7 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
                     b.HasIndex("PaymentId", "InstitutionId", "Role")
                         .IsUnique();
 
-                    b.ToTable("Participants", (string)null);
+                    b.ToTable("PaymentAgents", (string)null);
                 });
 
             modelBuilder.Entity("OnePlatform.Clearing.Payments.Domain.Entities.Payment", b =>
@@ -247,7 +247,7 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("OnePlatform.Clearing.Payments.Domain.Entities.Participant", b =>
+            modelBuilder.Entity("OnePlatform.Clearing.Payments.Domain.Entities.PaymentAgent", b =>
                 {
                     b.HasOne("OnePlatform.Clearing.Institutions.Domain.Entities.Institution", null)
                         .WithMany()
@@ -256,7 +256,7 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
                         .IsRequired();
 
                     b.HasOne("OnePlatform.Clearing.Payments.Domain.Entities.Payment", null)
-                        .WithMany("Participants")
+                        .WithMany("PaymentAgents")
                         .HasForeignKey("PaymentId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -386,7 +386,7 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
 
             modelBuilder.Entity("OnePlatform.Clearing.Payments.Domain.Entities.Payment", b =>
                 {
-                    b.Navigation("Participants");
+                    b.Navigation("PaymentAgents");
 
                     b.Navigation("StatusEvents");
 

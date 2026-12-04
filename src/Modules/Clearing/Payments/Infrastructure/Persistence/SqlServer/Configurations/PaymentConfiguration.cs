@@ -124,7 +124,7 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.Navigation(p => p.Agents)
-            .HasField("_participants")
+            .HasField("_agents")
             .UsePropertyAccessMode(PropertyAccessMode.Field);
 
         // Validation results

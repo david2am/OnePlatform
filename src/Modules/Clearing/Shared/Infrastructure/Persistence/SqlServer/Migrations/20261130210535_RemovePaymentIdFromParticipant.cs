@@ -11,18 +11,18 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropIndex(
-                name: "IX_Participants_PaymentId_InstitutionId",
-                table: "Participants");
+                name: "IX_agents_PaymentId_InstitutionId",
+                table: "PaymentAgents");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Participants_PaymentId_AccountId",
-                table: "Participants",
+                name: "IX_agents_PaymentId_AccountId",
+                table: "PaymentAgents",
                 columns: new[] { "PaymentId", "AccountId" },
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_Participants_PaymentId_InstitutionId_Role",
-                table: "Participants",
+                name: "IX_agents_PaymentId_InstitutionId_Role",
+                table: "PaymentAgents",
                 columns: new[] { "PaymentId", "InstitutionId", "Role" },
                 unique: true);
         }
@@ -31,16 +31,16 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropIndex(
-                name: "IX_Participants_PaymentId_AccountId",
-                table: "Participants");
+                name: "IX_agents_PaymentId_AccountId",
+                table: "PaymentAgents");
 
             migrationBuilder.DropIndex(
-                name: "IX_Participants_PaymentId_InstitutionId_Role",
-                table: "Participants");
+                name: "IX_agents_PaymentId_InstitutionId_Role",
+                table: "PaymentAgents");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Participants_PaymentId_InstitutionId",
-                table: "Participants",
+                name: "IX_agents_PaymentId_InstitutionId",
+                table: "PaymentAgents",
                 columns: new[] { "PaymentId", "InstitutionId" },
                 unique: true);
         }
