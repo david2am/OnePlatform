@@ -38,8 +38,7 @@ public sealed class ValidationResult : Entity<Guid>
     PaymentId paymentId,
     ValidationCheckType checkType,
     ValidationOutcome outcome,
-    DateTimeOffset checkedAt,
-    DateTimeOffset now)
+    DateTimeOffset checkedAt)
   {
     if (paymentId is null)
       return Result.Failure<ValidationResult>(
@@ -52,10 +51,6 @@ public sealed class ValidationResult : Entity<Guid>
     if (!Enum.IsDefined(outcome))
       return Result.Failure<ValidationResult>(
         ValidationResultErrors.InvalidOutcome);
-
-    if (checkedAt > now + AllowedClockSkew)
-    return Result.Failure<ValidationResult>(
-        ValidationResultErrors.CheckedAtInFuture);
 
     return Result.Success<ValidationResult>(
       new(
@@ -83,8 +78,4 @@ public static class ValidationResultErrors
     "ValidationResult.InvalidOutcome",
     "Validation outcome is invalid."
   );
-  public static readonly Error CheckedAtInFuture = new(
-    "ValidationResult.CheckedAtInFuture",
-    "Validation timestamp cannot be in the future."
-);
 }

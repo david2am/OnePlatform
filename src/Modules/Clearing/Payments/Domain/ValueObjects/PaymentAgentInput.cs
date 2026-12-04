@@ -4,8 +4,7 @@ using OnePlatform.Clearing.Payments.Domain.Enums;
 
 namespace OnePlatform.Clearing.Payments.Domain.ValueObjects;
 
-public sealed record ParticipantInput(
+public sealed record PaymentAgentInput(
     InstitutionId InstitutionId,
-    AccountId AccountId,
-    ParticipantRole Role
+    PaymentAgentRole Role
 );

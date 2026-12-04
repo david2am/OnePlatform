@@ -29,9 +29,7 @@ public sealed record ReceivePaymentRequest(
     Guid CreditorInstitutionId,
 
     // Institutional participants
-    IReadOnlyCollection<ParticipantRequest> Participants,
-
-    DateTimeOffset InitiatedAt
+    IReadOnlyCollection<PaymentAgentRequest> PaymentAgents
 )
 {
     public Result<ReceivePaymentCommand> ToCommand()
@@ -122,13 +120,13 @@ public sealed record ReceivePaymentRequest(
             return Result.Failure<ReceivePaymentCommand>(
                 creditorResult.Error);
 
-        if (Participants is null)
+        if (PaymentAgents is null)
             return Result.Failure<ReceivePaymentCommand>(
                 PaymentRequestErrors.ParticipantsRequired);
 
-        var participantInputs = new List<ParticipantInput>();
+        var PaymentAgentInputs = new List<PaymentAgentInput>();
 
-        foreach (var participant in Participants)
+        foreach (var participant in PaymentAgents)
         {
             var institutionIdResult = InstitutionId.Create(participant.InstitutionId);
 
@@ -136,20 +134,13 @@ public sealed record ReceivePaymentRequest(
                 return Result.Failure<ReceivePaymentCommand>(
                     institutionIdResult.Error);
 
-            var accountIdResult = AccountId.Create(participant.AccountId);
-
-            if (accountIdResult.IsFailure)
-                return Result.Failure<ReceivePaymentCommand>(
-                    accountIdResult.Error);
-
             if (!Enum.IsDefined(participant.Role))
                 return Result.Failure<ReceivePaymentCommand>(
                     PaymentRequestErrors.InvalidParticipantRole);
 
-            participantInputs.Add(
-                new ParticipantInput(
+            PaymentAgentInputs.Add(
+                new PaymentAgentInput(
                     institutionIdResult.Value,
-                    accountIdResult.Value,
                     participant.Role
                 )
             );
@@ -162,8 +153,7 @@ public sealed record ReceivePaymentRequest(
             senderInstitutionIdResult.Value,
             debtorResult.Value,
             creditorResult.Value,
-            participantInputs,
-            InitiatedAt
+            PaymentAgentInputs
         );
 
         return Result.Success(command);
@@ -174,7 +164,7 @@ public static class PaymentRequestErrors
 {
     public static readonly Error ParticipantsRequired = new(
         "PaymentRequest.ParticipantsRequired",
-        "Participants are required."
+        "PaymentAgents are required."
     );
 
     public static readonly Error InvalidParticipant = new(

@@ -25,8 +25,7 @@ public sealed class ValidationResultTests
             paymentId,
             ValidCheckType,
             ValidationOutcome.Pass,
-            checkedAt,
-            Now);
+            checkedAt);
 
         // Assert
         Assert.True(result.IsSuccess);
@@ -44,7 +43,6 @@ public sealed class ValidationResultTests
             PaymentId.New(),
             ValidCheckType,
             ValidationOutcome.Pass,
-            Now,
             Now);
 
         // Assert
@@ -59,7 +57,6 @@ public sealed class ValidationResultTests
             PaymentId.New(),
             ValidCheckType,
             ValidationOutcome.Pass,
-            Now,
             Now);
 
         // Assert
@@ -74,7 +71,6 @@ public sealed class ValidationResultTests
             null!,
             ValidCheckType,
             ValidationOutcome.Pass,
-            Now,
             Now);
 
         // Assert
@@ -95,7 +91,6 @@ public sealed class ValidationResultTests
             PaymentId.New(),
             invalidCheckType,
             ValidationOutcome.Pass,
-            Now,
             Now);
 
         // Assert
@@ -116,7 +111,6 @@ public sealed class ValidationResultTests
             PaymentId.New(),
             ValidCheckType,
             invalidOutcome,
-            Now,
             Now);
 
         // Assert
@@ -134,69 +128,10 @@ public sealed class ValidationResultTests
             PaymentId.New(),
             ValidCheckType,
             ValidationOutcome.Pass,
-            Now,
             Now);
 
         // Assert
         Assert.True(result.IsSuccess);
-    }
-
-    [Fact]
-    public void Create_WithCheckedAtInThePast_ShouldReturnSuccess()
-    {
-        // Arrange
-        var checkedAt = Now.AddHours(-2);
-
-        // Act
-        var result = ValidationResult.Create(
-            PaymentId.New(),
-            ValidCheckType,
-            ValidationOutcome.Pass,
-            checkedAt,
-            Now);
-
-        // Assert
-        Assert.True(result.IsSuccess);
-        Assert.Equal(checkedAt, result.Value.CheckedAt);
-    }
-
-    [Fact]
-    public void Create_WithCheckedAtExactlyAtAllowedClockSkew_ShouldReturnSuccess()
-    {
-        // Arrange
-        var checkedAt = Now.AddSeconds(60);
-
-        // Act
-        var result = ValidationResult.Create(
-            PaymentId.New(),
-            ValidCheckType,
-            ValidationOutcome.Pass,
-            checkedAt,
-            Now);
-
-        // Assert
-        Assert.True(result.IsSuccess);
-    }
-
-    [Fact]
-    public void Create_WithCheckedAtBeyondAllowedClockSkew_ShouldReturnCheckedAtInFutureError()
-    {
-        // Arrange
-        var checkedAt = Now.AddSeconds(61);
-
-        // Act
-        var result = ValidationResult.Create(
-            PaymentId.New(),
-            ValidCheckType,
-            ValidationOutcome.Pass,
-            checkedAt,
-            Now);
-
-        // Assert
-        Assert.True(result.IsFailure);
-        Assert.Equal(
-            ValidationResultErrors.CheckedAtInFuture,
-            result.Error);
     }
 
     [Fact]
@@ -207,7 +142,6 @@ public sealed class ValidationResultTests
             PaymentId.New(),
             ValidCheckType,
             ValidationOutcome.Pass,
-            Now,
             Now).Value;
 
         // Act & Assert
@@ -225,7 +159,6 @@ public sealed class ValidationResultTests
             PaymentId.New(),
             ValidCheckType,
             nonPassOutcome,
-            Now,
             Now).Value;
 
         // Act & Assert

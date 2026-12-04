@@ -2,8 +2,7 @@ using OnePlatform.Clearing.Payments.Domain.Enums;
 
 namespace OnePlatform.Api.Payments;
 
-public sealed record ParticipantRequest(
+public sealed record PaymentAgentRequest(
     Guid InstitutionId,
-    Guid AccountId,
-    ParticipantRole Role
+    PaymentAgentRole Role
 );

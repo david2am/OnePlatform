@@ -25,7 +25,7 @@ public class ClearingDbContext : DbContext
   public DbSet<Payment> Payments => Set<Payment>();
   public DbSet<Institution> Institutions => Set<Institution>();
   public DbSet<Account> Accounts => Set<Account>();
-  public DbSet<Participant> Participants => Set<Participant>();
+  public DbSet<PaymentAgent> PaymentAgents => Set<PaymentAgent>();
 
   protected override void OnModelCreating(ModelBuilder modelBuilder)
   {
@@ -54,8 +54,8 @@ public class ClearingDbContext : DbContext
     configurationBuilder.Properties<AccountId>()
       .HaveConversion<GuidIdConverter<AccountId>>();
     
-    configurationBuilder.Properties<ParticipantId>()
-      .HaveConversion<GuidIdConverter<ParticipantId>>();
+    configurationBuilder.Properties<PaymentAgentId>()
+      .HaveConversion<GuidIdConverter<PaymentAgentId>>();
 
     configurationBuilder.Properties<Currency>()
       .HaveConversion<CurrencyConverter>()
@@ -65,6 +65,6 @@ public class ClearingDbContext : DbContext
       .HaveConversion<NameConverter>();
 
     configurationBuilder.Properties<AccountNumber>()
-      .HaveConversion<PartyAccountNumberConverter>();
+      .HaveConversion<AccountNumberConverter>();
   }
 }

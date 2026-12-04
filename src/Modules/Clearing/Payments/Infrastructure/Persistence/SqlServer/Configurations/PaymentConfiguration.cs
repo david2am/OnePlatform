@@ -116,14 +116,14 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         builder.Navigation(p => p.Amount)
             .IsRequired();
 
-        // Participants
-        builder.HasMany(p => p.Participants)
+        // PaymentAgents
+        builder.HasMany(p => p.Agents)
             .WithOne()
             .HasForeignKey("PaymentId")
             .IsRequired()
             .OnDelete(DeleteBehavior.Cascade);
 
-        builder.Navigation(p => p.Participants)
+        builder.Navigation(p => p.Agents)
             .HasField("_participants")
             .UsePropertyAccessMode(PropertyAccessMode.Field);
 

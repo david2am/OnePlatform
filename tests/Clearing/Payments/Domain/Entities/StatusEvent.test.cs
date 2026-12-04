@@ -25,7 +25,6 @@ public sealed class StatusEventTests
             paymentId,
             ValidEventType,
             Now,
-            Now,
             details);
 
         // Assert
@@ -44,7 +43,6 @@ public sealed class StatusEventTests
             PaymentId.New(),
             ValidEventType,
             Now,
-            Now,
             null);
 
         // Assert
@@ -59,7 +57,6 @@ public sealed class StatusEventTests
             PaymentId.New(),
             ValidEventType,
             Now,
-            Now,
             null);
 
         // Assert
@@ -73,7 +70,6 @@ public sealed class StatusEventTests
         var result = StatusEvent.Create(
             null!,
             ValidEventType,
-            Now,
             Now,
             null);
 
@@ -95,7 +91,6 @@ public sealed class StatusEventTests
             PaymentId.New(),
             invalidEventType,
             Now,
-            Now,
             null);
 
         // Assert
@@ -106,86 +101,12 @@ public sealed class StatusEventTests
     }
 
     [Fact]
-    public void Create_WithOccurredAtEqualToNow_ShouldReturnSuccess()
-    {
-        // Act
-        var result = StatusEvent.Create(
-            PaymentId.New(),
-            ValidEventType,
-            Now,
-            Now,
-            null);
-
-        // Assert
-        Assert.True(result.IsSuccess);
-    }
-
-    [Fact]
-    public void Create_WithOccurredAtInThePast_ShouldReturnSuccess()
-    {
-        // Arrange
-        var occurredAt = Now.AddHours(-2);
-
-        // Act
-        var result = StatusEvent.Create(
-            PaymentId.New(),
-            ValidEventType,
-            occurredAt,
-            Now,
-            null);
-
-        // Assert
-        Assert.True(result.IsSuccess);
-        Assert.Equal(occurredAt, result.Value.OccurredAt);
-    }
-
-    [Fact]
-    public void Create_WithOccurredAtExactlyAtAllowedClockSkew_ShouldReturnSuccess()
-    {
-        // Arrange
-        var occurredAt = Now.AddSeconds(60);
-
-        // Act
-        var result = StatusEvent.Create(
-            PaymentId.New(),
-            ValidEventType,
-            occurredAt,
-            Now,
-            null);
-
-        // Assert
-        Assert.True(result.IsSuccess);
-    }
-
-    [Fact]
-    public void Create_WithOccurredAtBeyondAllowedClockSkew_ShouldReturnOccurredAtInFutureError()
-    {
-        // Arrange
-        var occurredAt = Now.AddSeconds(61);
-
-        // Act
-        var result = StatusEvent.Create(
-            PaymentId.New(),
-            ValidEventType,
-            occurredAt,
-            Now,
-            null);
-
-        // Assert
-        Assert.True(result.IsFailure);
-        Assert.Equal(
-            StatusEventErrors.OccurredAtInFuture,
-            result.Error);
-    }
-
-    [Fact]
     public void Create_WithNullDetails_ShouldReturnSuccess()
     {
         // Act
         var result = StatusEvent.Create(
             PaymentId.New(),
             ValidEventType,
-            Now,
             Now,
             null);
 
@@ -207,7 +128,6 @@ public sealed class StatusEventTests
             PaymentId.New(),
             ValidEventType,
             Now,
-            Now,
             details);
 
         // Assert
@@ -225,7 +145,6 @@ public sealed class StatusEventTests
         var result = StatusEvent.Create(
             PaymentId.New(),
             ValidEventType,
-            Now,
             Now,
             details);
 
@@ -248,7 +167,6 @@ public sealed class StatusEventTests
             PaymentId.New(),
             ValidEventType,
             Now,
-            Now,
             details);
 
         // Assert
@@ -266,7 +184,6 @@ public sealed class StatusEventTests
             PaymentId.New(),
             ValidEventType,
             Now,
-            Now,
             "Payment approved.").Value;
 
         // Act & Assert
@@ -280,7 +197,6 @@ public sealed class StatusEventTests
         var result = StatusEvent.Create(
             PaymentId.New(),
             ValidEventType,
-            Now,
             Now,
             null).Value;
 

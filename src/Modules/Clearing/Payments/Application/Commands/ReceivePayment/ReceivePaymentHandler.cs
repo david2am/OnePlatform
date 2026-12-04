@@ -30,7 +30,12 @@ public sealed class ReceivePaymentHandler : ICommandHandler<ReceivePaymentComman
     CancellationToken ct = default
   )
   {
-    var receivedAt = _timeProvider.GetUtcNow();
+    var initiatedAt = _timeProvider.GetUtcNow();
+    // validate the account status
+    // validate that the senderInstitution is the account's associated institution
+    // validate that the debtor has money
+    // remove initiatedAt
+    // var 
 
     var result = Payment.Receive(
       command.MessageId,
@@ -39,9 +44,8 @@ public sealed class ReceivePaymentHandler : ICommandHandler<ReceivePaymentComman
       command.SenderInstitutionId,
       command.Debtor,
       command.Creditor,
-      command.Participants,
-      command.InitiatedAt,
-      receivedAt
+      command.Agents,
+      initiatedAt
     );
 
     if (result.IsFailure)

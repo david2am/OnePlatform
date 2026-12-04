@@ -43,7 +43,6 @@ public sealed class StatusEvent : Entity<Guid>
         PaymentId paymentId,
         PaymentEventType eventType,
         DateTimeOffset occurredAt,
-        DateTimeOffset now,
         string? details)
     {
         if (paymentId is null)
@@ -53,10 +52,6 @@ public sealed class StatusEvent : Entity<Guid>
         if (!Enum.IsDefined(eventType))
             return Result.Failure<StatusEvent>(
                 StatusEventErrors.InvalidEventType);
-
-        if (occurredAt > now + AllowedClockSkew)
-            return Result.Failure<StatusEvent>(
-                StatusEventErrors.OccurredAtInFuture);
 
         if (details?.Length > MaxDetailsLength)
             return Result.Failure<StatusEvent>(
