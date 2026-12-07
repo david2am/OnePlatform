@@ -39,12 +39,6 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
             .HasMaxLength(35)
             .IsRequired();
 
-        // Return relationship (a return points to the original payment)
-        builder.HasOne<Payment>()
-            .WithMany()
-            .HasForeignKey(p => p.ReturnOf)
-            .OnDelete(DeleteBehavior.Restrict);
-
         // Payment properties
         builder.Property(p => p.PaymentType)
             .HasConversion<string>()

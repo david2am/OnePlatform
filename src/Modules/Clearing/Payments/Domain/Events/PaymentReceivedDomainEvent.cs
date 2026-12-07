@@ -8,5 +8,6 @@ public sealed record PaymentReceivedDomainEvent(
   PaymentId PaymentId,
   PaymentEventType EventType,
   DateTimeOffset OccurredAt,
+  DateTimeOffset ReceivedAt,
   string? Details
 ) : IDomainEvent;

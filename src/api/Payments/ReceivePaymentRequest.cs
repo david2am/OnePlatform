@@ -5,8 +5,8 @@ using OnePlatform.Clearing.Shared.Domain.Exceptions;
 using OnePlatform.Clearing.Payments.Application.Commands;
 using OnePlatform.Clearing.Payments.Domain.ValueObjects;
 using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
-using OnePlatform.Clearing.Accounts.Domain.ValueObjects;
 using OnePlatform.Clearing.Shared.Domain.ValueObjects;
+using OnePlatform.Clearing.Payments.Domain.Entities;
 
 namespace OnePlatform.Api.Payments;
 
@@ -29,9 +29,49 @@ public sealed record ReceivePaymentRequest(
     Guid CreditorInstitutionId,
 
     // Institutional participants
-    IReadOnlyCollection<PaymentAgentRequest> PaymentAgents
+    IReadOnlyCollection<PaymentAgentRequest> Agents,
+    string InitiatedAt
 )
 {
+    private Result<IReadOnlyCollection<PaymentAgent>> CreateAgents()
+    {
+        if (Agents is null)
+            return Result.Failure<IReadOnlyCollection<PaymentAgent>>(
+                PaymentRequestErrors.PaymentAgentRequired);
+
+        var agents = new List<PaymentAgent>();
+
+        foreach (var agent in Agents)
+        {
+            if (agent is null)
+                return Result.Failure<IReadOnlyCollection<PaymentAgent>>(
+                    PaymentRequestErrors.InvalidPaymentAgent);
+
+            var institutionIdResult = InstitutionId.Create(agent.InstitutionId);
+
+            if (institutionIdResult.IsFailure)
+                return Result.Failure<IReadOnlyCollection<PaymentAgent>>(
+                    institutionIdResult.Error);
+
+            if (!Enum.IsDefined(agent.Role))
+                return Result.Failure<IReadOnlyCollection<PaymentAgent>>(
+                    PaymentRequestErrors.InvalidPaymentAgentRole);
+
+            var paymentAgentResult = PaymentAgent.Create(
+                institutionIdResult.Value,
+                agent.Role);
+
+            if (paymentAgentResult.IsFailure)
+                return Result.Failure<IReadOnlyCollection<PaymentAgent>>(
+                    paymentAgentResult.Error);
+
+            agents.Add(paymentAgentResult.Value);
+        }
+
+        IReadOnlyCollection<PaymentAgent> result = agents.AsReadOnly();
+
+        return Result.Success(result);
+    }
     public Result<ReceivePaymentCommand> ToCommand()
     {
         var msgIdResult = MessageIdVo.Create(MessageId);
@@ -120,31 +160,23 @@ public sealed record ReceivePaymentRequest(
             return Result.Failure<ReceivePaymentCommand>(
                 creditorResult.Error);
 
-        if (PaymentAgents is null)
+        if (Agents is null)
             return Result.Failure<ReceivePaymentCommand>(
-                PaymentRequestErrors.ParticipantsRequired);
+                PaymentRequestErrors.PaymentAgentRequired);
 
-        var PaymentAgentInputs = new List<PaymentAgentInput>();
+        var agentsResult = CreateAgents();
 
-        foreach (var participant in PaymentAgents)
-        {
-            var institutionIdResult = InstitutionId.Create(participant.InstitutionId);
+        if (agentsResult.IsFailure)
+            return Result.Failure<ReceivePaymentCommand>(
+                agentsResult.Error);
 
-            if (institutionIdResult.IsFailure)
-                return Result.Failure<ReceivePaymentCommand>(
-                    institutionIdResult.Error);
+        var initiatedAtResult = Timestamp.Create(
+            InitiatedAt,
+            nameof(InitiatedAt));
 
-            if (!Enum.IsDefined(participant.Role))
-                return Result.Failure<ReceivePaymentCommand>(
-                    PaymentRequestErrors.InvalidParticipantRole);
-
-            PaymentAgentInputs.Add(
-                new PaymentAgentInput(
-                    institutionIdResult.Value,
-                    participant.Role
-                )
-            );
-        }
+        if (initiatedAtResult.IsFailure)
+            return Result.Failure<ReceivePaymentCommand>(
+                initiatedAtResult.Error);
 
         var command = new ReceivePaymentCommand(
             msgIdResult.Value,
@@ -153,7 +185,8 @@ public sealed record ReceivePaymentRequest(
             senderInstitutionIdResult.Value,
             debtorResult.Value,
             creditorResult.Value,
-            PaymentAgentInputs
+            agentsResult.Value,
+            initiatedAtResult.Value
         );
 
         return Result.Success(command);
@@ -162,18 +195,18 @@ public sealed record ReceivePaymentRequest(
 
 public static class PaymentRequestErrors
 {
-    public static readonly Error ParticipantsRequired = new(
-        "PaymentRequest.ParticipantsRequired",
+    public static readonly Error PaymentAgentRequired = new(
+        "PaymentRequest.PaymentAgentRequired",
         "PaymentAgents are required."
     );
 
-    public static readonly Error InvalidParticipant = new(
-        "PaymentRequest.InvalidParticipant",
-        "A participant cannot be null."
+    public static readonly Error InvalidPaymentAgent = new(
+        "PaymentRequest.InvalidPaymentAgent",
+        "A agent cannot be null."
     );
 
-    public static readonly Error InvalidParticipantRole = new(
-        "PaymentRequest.InvalidParticipantRole",
-        "The participant role is invalid."
+    public static readonly Error InvalidPaymentAgentRole = new(
+        "PaymentRequest.InvalidPaymentAgentRole",
+        "The agent role is invalid."
     );
 }

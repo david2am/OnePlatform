@@ -10,8 +10,11 @@ namespace OnePlatform.Clearing.Payments.Domain.Tests;
 
 public sealed class PaymentTests
 {
-  private static readonly DateTimeOffset BaseInitiatedAt =
+  private static readonly DateTimeOffset BaseReceivedAt =
     new(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
+
+  private static readonly DateTimeOffset BaseInitiatedAt =
+    BaseReceivedAt.AddMinutes(-5);
 
   #region Receive - Required Arguments & Parties
 
@@ -35,7 +38,8 @@ public sealed class PaymentTests
       debtor,
       creditor,
       participants,
-      BaseInitiatedAt);
+      BaseInitiatedAt,
+      BaseReceivedAt);
 
     Assert.True(result.IsSuccess);
 
@@ -43,7 +47,6 @@ public sealed class PaymentTests
     Assert.NotNull(payment.Id);
     Assert.Equal(messageId, payment.MessageId);
     Assert.Equal(endToEndId, payment.EndToEndId);
-    Assert.Null(payment.ReturnOf);
     Assert.Equal(amount, payment.Amount);
     Assert.Equal(debtorInstitution, payment.SenderInstitutionId);
     Assert.Equal(debtor, payment.Debtor);
@@ -58,13 +61,13 @@ public sealed class PaymentTests
       payment.StatusEvents,
       e => e.EventType == PaymentEventType.Received);
     Assert.Equal(payment.Id, receivedEvent.PaymentId);
-    Assert.Equal(BaseInitiatedAt, receivedEvent.OccurredAt);
+    Assert.Equal(BaseReceivedAt, receivedEvent.OccurredAt);
 
     var domainEvent = Assert.Single(payment.GetDomainEvents());
     var receivedDomainEvent = Assert.IsType<PaymentReceivedDomainEvent>(domainEvent);
     Assert.Equal(payment.Id, receivedDomainEvent.PaymentId);
     Assert.Equal(PaymentEventType.Received, receivedDomainEvent.EventType);
-    Assert.Equal(BaseInitiatedAt, receivedDomainEvent.OccurredAt);
+    Assert.Equal(BaseReceivedAt, receivedDomainEvent.OccurredAt);
   }
 
   [Fact]
@@ -82,7 +85,8 @@ public sealed class PaymentTests
       debtor,
       creditor,
       CreateDefaultParticipants(debtor, creditor),
-      BaseInitiatedAt);
+      BaseInitiatedAt,
+      BaseReceivedAt);
 
     Assert.True(result.IsSuccess);
     Assert.Equal(thirdPartySender, result.Value.SenderInstitutionId);
@@ -101,7 +105,8 @@ public sealed class PaymentTests
       debtor,
       creditor,
       participants,
-      BaseInitiatedAt);
+      BaseInitiatedAt,
+      BaseReceivedAt);
 
     Assert.True(result.IsFailure);
     Assert.Equal(PaymentErrors.MessageIdRequired, result.Error);
@@ -120,7 +125,8 @@ public sealed class PaymentTests
       debtor,
       creditor,
       participants,
-      BaseInitiatedAt);
+      BaseInitiatedAt,
+      BaseReceivedAt);
 
     Assert.True(result.IsFailure);
     Assert.Equal(PaymentErrors.EndToEndIdRequired, result.Error);
@@ -139,8 +145,8 @@ public sealed class PaymentTests
       debtor,
       creditor,
       participants,
-      BaseInitiatedAt
-);
+      BaseInitiatedAt,
+      BaseReceivedAt);
 
     Assert.True(result.IsFailure);
     Assert.Equal(PaymentErrors.AmountRequired, result.Error);
@@ -159,7 +165,8 @@ public sealed class PaymentTests
       debtor,
       creditor,
       participants,
-      BaseInitiatedAt);
+      BaseInitiatedAt,
+      BaseReceivedAt);
 
     Assert.True(result.IsFailure);
     Assert.Equal(PaymentErrors.SenderInstitutionRequired, result.Error);
@@ -183,7 +190,8 @@ public sealed class PaymentTests
       nullDebtor ? null! : debtor,
       nullCreditor ? null! : creditor,
       participants,
-      BaseInitiatedAt);
+      BaseInitiatedAt,
+      BaseReceivedAt);
 
     Assert.True(result.IsFailure);
     Assert.Equal(PaymentErrors.PartyRequired, result.Error);
@@ -204,7 +212,8 @@ public sealed class PaymentTests
       debtor,
       creditor,
       CreateDefaultParticipants(debtor, creditor),
-      BaseInitiatedAt);
+      BaseInitiatedAt,
+      BaseReceivedAt);
 
     Assert.True(result.IsFailure);
     Assert.Equal(PaymentErrors.SameInstitution, result.Error);
@@ -212,7 +221,7 @@ public sealed class PaymentTests
 
   #endregion
 
-  #region Receive - PaymentAgents Validation
+  #region Receive - Participants Validation
 
   [Fact]
   public void Receive_WhenParticipantsIsNull_FailsWithParticipantsRequired()
@@ -227,7 +236,8 @@ public sealed class PaymentTests
       debtor,
       creditor,
       null!,
-      BaseInitiatedAt);
+      BaseInitiatedAt,
+      BaseReceivedAt);
 
     Assert.True(result.IsFailure);
     Assert.Equal(PaymentErrors.ParticipantsRequired, result.Error);
@@ -245,8 +255,9 @@ public sealed class PaymentTests
       debtor.InstitutionId,
       debtor,
       creditor,
-      Array.Empty<PaymentAgentInput>(),
-      BaseInitiatedAt);
+      Array.Empty<ParticipantInput>(),
+      BaseInitiatedAt,
+      BaseReceivedAt);
 
     Assert.True(result.IsFailure);
     Assert.Equal(PaymentErrors.ParticipantsRequired, result.Error);
@@ -266,19 +277,21 @@ public sealed class PaymentTests
       debtor,
       creditor,
       withNull,
-      BaseInitiatedAt);
+      BaseInitiatedAt,
+      BaseReceivedAt);
 
     Assert.True(result.IsFailure);
     Assert.Equal(PaymentErrors.InvalidParticipant, result.Error);
   }
 
   [Fact]
-  public void Receive_WhenParticipantHasUndefinedRole_FailsWithInvalidParticipantRole()
+  public void Receive_WhenParticipantHasUndefinedRole_FailsWithInvalidPaymentAgentRole()
   {
     var (debtor, creditor, participants) = CreateValidPartiesAndParticipants();
     var withInvalidRole = participants
-      .Append(new PaymentAgentInput(
+      .Append(PaymentAgent.Create(
         CreateInstitutionId(),
+        CreateAccountId(),
         (PaymentAgentRole)999))
       .ToList();
 
@@ -290,11 +303,11 @@ public sealed class PaymentTests
       debtor,
       creditor,
       withInvalidRole,
-      BaseInitiatedAt
-);
+      BaseInitiatedAt,
+      BaseReceivedAt);
 
     Assert.True(result.IsFailure);
-    Assert.Equal(PaymentErrors.InvalidParticipantRole, result.Error);
+    Assert.Equal(PaymentErrors.InvalidPaymentAgentRole, result.Error);
   }
 
   [Fact]
@@ -303,8 +316,9 @@ public sealed class PaymentTests
     var (debtor, creditor, _) = CreateValidPartiesAndParticipants();
     var onlyCreditorAgent = new[]
     {
-      new PaymentAgentInput(
+      PaymentAgent.Create(
         creditor.InstitutionId,
+        CreateAccountId(),
         PaymentAgentRole.CreditorAgent)
     };
 
@@ -317,8 +331,8 @@ public sealed class PaymentTests
       debtor,
       creditor,
       onlyCreditorAgent,
-      BaseInitiatedAt
-);
+      BaseInitiatedAt,
+      BaseReceivedAt);
 
     Assert.True(result.IsFailure);
     Assert.Equal(PaymentErrors.InvalidDebtorAgentCount, result.Error);
@@ -329,8 +343,9 @@ public sealed class PaymentTests
   {
     var (debtor, creditor, participants) = CreateValidPartiesAndParticipants();
     var duplicateDebtorAgent = participants
-      .Append(new PaymentAgentInput(
+      .Append(PaymentAgent.Create(
         debtor.InstitutionId,
+        CreateAccountId(),
         PaymentAgentRole.DebtorAgent))
       .ToList();
 
@@ -342,10 +357,11 @@ public sealed class PaymentTests
       debtor,
       creditor,
       duplicateDebtorAgent,
-      BaseInitiatedAt);
+      BaseInitiatedAt,
+      BaseReceivedAt);
 
     Assert.True(result.IsFailure);
-    Assert.Equal(PaymentErrors.DuplicatePaymentAgents, result.Error);
+    Assert.Equal(PaymentErrors.InvalidDebtorAgentCount, result.Error);
   }
 
   [Fact]
@@ -354,8 +370,9 @@ public sealed class PaymentTests
     var (debtor, creditor, _) = CreateValidPartiesAndParticipants();
     var onlyDebtorAgent = new[]
     {
-      new PaymentAgentInput(
+      PaymentAgent.Create(
         debtor.InstitutionId,
+        CreateAccountId(),
         PaymentAgentRole.DebtorAgent)
     };
 
@@ -367,7 +384,8 @@ public sealed class PaymentTests
       debtor,
       creditor,
       onlyDebtorAgent,
-      BaseInitiatedAt);
+      BaseInitiatedAt,
+      BaseReceivedAt);
 
     Assert.True(result.IsFailure);
     Assert.Equal(PaymentErrors.InvalidCreditorAgentCount, result.Error);
@@ -378,8 +396,9 @@ public sealed class PaymentTests
   {
     var (debtor, creditor, participants) = CreateValidPartiesAndParticipants();
     var duplicateCreditorAgent = participants
-      .Append(new PaymentAgentInput(
+      .Append(PaymentAgent.Create(
         creditor.InstitutionId,
+        CreateAccountId(),
         PaymentAgentRole.CreditorAgent))
       .ToList();
 
@@ -391,10 +410,11 @@ public sealed class PaymentTests
       debtor,
       creditor,
       duplicateCreditorAgent,
-      BaseInitiatedAt);
+      BaseInitiatedAt,
+      BaseReceivedAt);
 
     Assert.True(result.IsFailure);
-    Assert.Equal(PaymentErrors.DuplicatePaymentAgents, result.Error);
+    Assert.Equal(PaymentErrors.InvalidCreditorAgentCount, result.Error);
   }
 
 [Fact]
@@ -403,11 +423,13 @@ public sealed class PaymentTests
     var (debtor, creditor, _) = CreateValidPartiesAndParticipants();
     var participants = new[]
     {
-      new PaymentAgentInput(
+      PaymentAgent.Create(
         CreateInstitutionId(),
+        CreateAccountId(),
         PaymentAgentRole.DebtorAgent),
-      new PaymentAgentInput(
+      PaymentAgent.Create(
         creditor.InstitutionId,
+        CreateAccountId(),
         PaymentAgentRole.CreditorAgent)
     };
 
@@ -419,7 +441,8 @@ public sealed class PaymentTests
       debtor,
       creditor,
       participants,
-      BaseInitiatedAt);
+      BaseInitiatedAt,
+      BaseReceivedAt);
 
     Assert.True(result.IsFailure);
     Assert.Equal(PaymentErrors.DebtorAgentMismatch, result.Error);
@@ -431,11 +454,13 @@ public sealed class PaymentTests
     var (debtor, creditor, _) = CreateValidPartiesAndParticipants();
     var participants = new[]
     {
-      new PaymentAgentInput(
+      PaymentAgent.Create(
         debtor.InstitutionId,
+        CreateAccountId(),
         PaymentAgentRole.DebtorAgent),
-      new PaymentAgentInput(
+      PaymentAgent.Create(
         CreateInstitutionId(),
+        CreateAccountId(),
         PaymentAgentRole.CreditorAgent)
     };
 
@@ -447,14 +472,15 @@ public sealed class PaymentTests
       debtor,
       creditor,
       participants,
-      BaseInitiatedAt);
+      BaseInitiatedAt,
+      BaseReceivedAt);
 
     Assert.True(result.IsFailure);
     Assert.Equal(PaymentErrors.CreditorAgentMismatch, result.Error);
   }
 
   [Fact]
-  public void Receive_WhenSameInstitutionAppearsTwiceWithSameRole_FailsWithDuplicatePaymentAgents()
+  public void Receive_WhenSameInstitutionAppearsTwiceWithSameRole_FailsWithDuplicateParticipants()
   {
     var (debtor, creditor, participants) = CreateValidPartiesAndParticipants();
     var interInstitution = CreateInstitutionId();
@@ -462,8 +488,8 @@ public sealed class PaymentTests
     var withDuplicateRole = participants
       .Concat(
       [
-        new PaymentAgentInput(interInstitution, PaymentAgentRole.CreditorAgent),
-        new PaymentAgentInput(interInstitution, PaymentAgentRole.CreditorAgent)
+        PaymentAgent.Create(interInstitution, CreateAccountId(), PaymentAgentRole.IntermediaryAgent),
+        PaymentAgent.Create(interInstitution, CreateAccountId(), PaymentAgentRole.IntermediaryAgent)
       ])
       .ToList();
 
@@ -475,13 +501,40 @@ public sealed class PaymentTests
       debtor,
       creditor,
       withDuplicateRole,
-      BaseInitiatedAt
-);
+      BaseInitiatedAt,
+      BaseReceivedAt);
 
     Assert.True(result.IsFailure);
-    Assert.Equal(PaymentErrors.DuplicatePaymentAgents, result.Error);
+    Assert.Equal(PaymentErrors.DuplicateParticipants, result.Error);
   }
 
+  [Fact]
+  public void Receive_WhenSameAccountAppearsTwice_FailsWithDuplicateParticipantAccounts()
+  {
+    var (debtor, creditor, participants) = CreateValidPartiesAndParticipants();
+    var duplicateAccountId = participants.First().AccountId;
+
+    var withDuplicateAccount = participants
+      .Append(PaymentAgent.Create(
+        CreateInstitutionId(),
+        duplicateAccountId,
+        PaymentAgentRole.IntermediaryAgent))
+      .ToList();
+
+    var result = Payment.Receive(
+      CreateMessageId(),
+      CreateEndToEndId(),
+      CreateMoney(10_000L),
+      debtor.InstitutionId,
+      debtor,
+      creditor,
+      withDuplicateAccount,
+      BaseInitiatedAt,
+      BaseReceivedAt);
+
+    Assert.True(result.IsFailure);
+    Assert.Equal(PaymentErrors.DuplicateParticipantAccounts, result.Error);
+  }
   [Fact]
   public void Receive_MutatingCallerParticipantsListAfterReceive_DoesNotAffectPayment()
   {
@@ -496,12 +549,99 @@ public sealed class PaymentTests
       debtor,
       creditor,
       mutableList,
-      BaseInitiatedAt);
+      BaseInitiatedAt,
+      BaseReceivedAt);
 
     mutableList.Clear();
 
     Assert.True(result.IsSuccess);
-    Assert.Equal(2, result.Value.Agents.Count);
+    Assert.Equal(2, result.Value.Participants.Count);
+  }
+
+  #endregion
+
+  #region Receive - Initiation Timestamp Boundaries
+
+  [Fact]
+  public void Receive_WhenInitiatedAtEqualsUpperToleranceBoundary_Succeeds()
+  {
+    var (debtor, creditor, participants) = CreateValidPartiesAndParticipants();
+    var initiatedAt = BaseReceivedAt.AddSeconds(60);
+
+    var result = Payment.Receive(
+      CreateMessageId(),
+      CreateEndToEndId(),
+      CreateMoney(10_000L),
+      debtor.InstitutionId,
+      debtor,
+      creditor,
+      participants,
+      initiatedAt,
+      BaseReceivedAt);
+
+    Assert.True(result.IsSuccess);
+  }
+
+  [Fact]
+  public void Receive_WhenInitiatedAtExceedsFutureTolerance_FailsWithFutureInitiationDate()
+  {
+    var (debtor, creditor, participants) = CreateValidPartiesAndParticipants();
+    var initiatedAt = BaseReceivedAt.AddSeconds(61);
+
+    var result = Payment.Receive(
+      CreateMessageId(),
+      CreateEndToEndId(),
+      CreateMoney(10_000L),
+      debtor.InstitutionId,
+      debtor,
+      creditor,
+      participants,
+      initiatedAt,
+      BaseReceivedAt);
+
+    Assert.True(result.IsFailure);
+    Assert.Equal(PaymentErrors.FutureInitiationDate, result.Error);
+  }
+
+  [Fact]
+  public void Receive_WhenInitiatedAtEqualsMaximumAgeBoundary_Succeeds()
+  {
+    var (debtor, creditor, participants) = CreateValidPartiesAndParticipants();
+    var initiatedAt = BaseReceivedAt.AddHours(-24);
+
+    var result = Payment.Receive(
+      CreateMessageId(),
+      CreateEndToEndId(),
+      CreateMoney(10_000L),
+      debtor.InstitutionId,
+      debtor,
+      creditor,
+      participants,
+      initiatedAt,
+      BaseReceivedAt);
+
+    Assert.True(result.IsSuccess);
+  }
+
+  [Fact]
+  public void Receive_WhenInitiatedAtExceedsMaximumAge_FailsWithExpiredInitiationDate()
+  {
+    var (debtor, creditor, participants) = CreateValidPartiesAndParticipants();
+    var initiatedAt = BaseReceivedAt.AddHours(-24).AddSeconds(-1);
+
+    var result = Payment.Receive(
+      CreateMessageId(),
+      CreateEndToEndId(),
+      CreateMoney(10_000L),
+      debtor.InstitutionId,
+      debtor,
+      creditor,
+      participants,
+      initiatedAt,
+      BaseReceivedAt);
+
+    Assert.True(result.IsFailure);
+    Assert.Equal(PaymentErrors.ExpiredInitiationDate, result.Error);
   }
 
   #endregion
@@ -514,13 +654,14 @@ public sealed class PaymentTests
     var payment = CreatePendingPayment();
     payment.ClearDomainEvents();
 
-    var checkedAt = BaseInitiatedAt.AddSeconds(5);
-    var now = BaseInitiatedAt.AddSeconds(6);
+    var checkedAt = BaseReceivedAt.AddSeconds(5);
+    var now = BaseReceivedAt.AddSeconds(6);
 
     var result = payment.RecordValidationResult(
       ValidationCheckType.Schema,
       ValidationOutcome.Pass,
-      checkedAt);
+      checkedAt,
+      now);
 
     Assert.True(result.IsSuccess);
 
@@ -545,7 +686,8 @@ public sealed class PaymentTests
     var result = payment.RecordValidationResult(
       (ValidationCheckType)999,
       ValidationOutcome.Pass,
-      BaseInitiatedAt);
+      BaseReceivedAt,
+      BaseReceivedAt);
 
     Assert.True(result.IsFailure);
     Assert.Equal(PaymentErrors.InvalidCheckType, result.Error);
@@ -559,7 +701,8 @@ public sealed class PaymentTests
     var result = payment.RecordValidationResult(
       ValidationCheckType.Schema,
       (ValidationOutcome)999,
-      BaseInitiatedAt);
+      BaseReceivedAt,
+      BaseReceivedAt);
 
     Assert.True(result.IsFailure);
     Assert.Equal(PaymentErrors.InvalidOutcome, result.Error);
@@ -573,7 +716,8 @@ public sealed class PaymentTests
     var result = payment.RecordValidationResult(
       ValidationCheckType.Schema,
       ValidationOutcome.Pass,
-      BaseInitiatedAt);
+      BaseReceivedAt,
+      BaseReceivedAt);
 
     Assert.True(result.IsFailure);
     Assert.Equal(PaymentErrors.NotPending, result.Error);
@@ -586,13 +730,14 @@ public sealed class PaymentTests
     payment.RecordValidationResult(
       ValidationCheckType.Sanctions,
       ValidationOutcome.Pass,
-      BaseInitiatedAt);
+      BaseReceivedAt,
+      BaseReceivedAt);
 
     var duplicateResult = payment.RecordValidationResult(
       ValidationCheckType.Sanctions,
       ValidationOutcome.Fail,
-      BaseInitiatedAt
-    .AddSeconds(1));
+      BaseReceivedAt.AddSeconds(1),
+      BaseReceivedAt.AddSeconds(1));
 
     Assert.True(duplicateResult.IsFailure);
     Assert.Equal(PaymentErrors.CheckAlreadyRecorded, duplicateResult.Error);
@@ -610,7 +755,7 @@ public sealed class PaymentTests
     RecordAllRequiredChecks(payment, ValidationOutcome.Pass);
     payment.ClearDomainEvents();
 
-    var completedAt = BaseInitiatedAt.AddSeconds(10);
+    var completedAt = BaseReceivedAt.AddSeconds(10);
 
     var result = payment.CompleteValidation(completedAt);
 
@@ -632,13 +777,13 @@ public sealed class PaymentTests
   public void CompleteValidation_WhenAnyRequiredCheckFails_TransitionsToRejectedWithDetails()
   {
     var payment = CreatePendingPayment();
-    payment.RecordValidationResult(ValidationCheckType.Schema, ValidationOutcome.Pass, BaseInitiatedAt);
-    payment.RecordValidationResult(ValidationCheckType.Sanctions, ValidationOutcome.Fail, BaseInitiatedAt);
-    payment.RecordValidationResult(ValidationCheckType.Duplicate, ValidationOutcome.Pass, BaseInitiatedAt);
-    payment.RecordValidationResult(ValidationCheckType.Membership, ValidationOutcome.Fail, BaseInitiatedAt);
+    payment.RecordValidationResult(ValidationCheckType.Schema, ValidationOutcome.Pass, BaseReceivedAt, BaseReceivedAt);
+    payment.RecordValidationResult(ValidationCheckType.Sanctions, ValidationOutcome.Fail, BaseReceivedAt, BaseReceivedAt);
+    payment.RecordValidationResult(ValidationCheckType.Duplicate, ValidationOutcome.Pass, BaseReceivedAt, BaseReceivedAt);
+    payment.RecordValidationResult(ValidationCheckType.Membership, ValidationOutcome.Fail, BaseReceivedAt, BaseReceivedAt);
     payment.ClearDomainEvents();
 
-    var rejectedAt = BaseInitiatedAt.AddSeconds(10);
+    var rejectedAt = BaseReceivedAt.AddSeconds(10);
 
     var result = payment.CompleteValidation(rejectedAt);
 
@@ -665,7 +810,7 @@ public sealed class PaymentTests
   {
     var payment = CreateValidatedPayment();
 
-    var result = payment.CompleteValidation(BaseInitiatedAt.AddSeconds(20));
+    var result = payment.CompleteValidation(BaseReceivedAt.AddSeconds(20));
 
     Assert.True(result.IsFailure);
     Assert.Equal(PaymentErrors.NotPending, result.Error);
@@ -693,11 +838,12 @@ public sealed class PaymentTests
       var recorded = payment.RecordValidationResult(
         check,
         ValidationOutcome.Pass,
-        BaseInitiatedAt);
+        BaseReceivedAt,
+        BaseReceivedAt);
       Assert.True(recorded.IsSuccess);
     }
 
-    var result = payment.CompleteValidation(BaseInitiatedAt.AddSeconds(10));
+    var result = payment.CompleteValidation(BaseReceivedAt.AddSeconds(10));
 
     Assert.True(result.IsFailure);
     Assert.Equal(PaymentErrors.ValidationIncomplete, result.Error);
@@ -724,8 +870,8 @@ public sealed class PaymentTests
       debtor,
       creditor,
       participants,
-      BaseInitiatedAt
-);
+      BaseInitiatedAt,
+      BaseReceivedAt);
 
     Assert.True(result.IsSuccess);
     return result.Value;
@@ -735,7 +881,7 @@ public sealed class PaymentTests
   {
     var payment = CreatePendingPayment();
     RecordAllRequiredChecks(payment, ValidationOutcome.Pass);
-    var completed = payment.CompleteValidation(BaseInitiatedAt.AddSeconds(10));
+    var completed = payment.CompleteValidation(BaseReceivedAt.AddSeconds(10));
     Assert.True(completed.IsSuccess);
     return payment;
   }
@@ -755,7 +901,8 @@ public sealed class PaymentTests
       var recorded = payment.RecordValidationResult(
         check,
         outcome,
-        BaseInitiatedAt);
+        BaseReceivedAt,
+        BaseReceivedAt);
       Assert.True(recorded.IsSuccess);
     }
   }
@@ -763,7 +910,7 @@ public sealed class PaymentTests
   private static (
     PaymentParty Debtor,
     PaymentParty Creditor,
-    IReadOnlyCollection<PaymentAgentInput> PaymentAgents)
+    IReadOnlyCollection<ParticipantInput> Participants)
     CreateValidPartiesAndParticipants()
   {
     var debtor = CreateParty(CreateInstitutionId(), "ACC-DEBTOR", "Debtor Corp");
@@ -772,14 +919,14 @@ public sealed class PaymentTests
     return (debtor, creditor, participants);
   }
 
-private static IReadOnlyCollection<PaymentAgentInput> CreateDefaultParticipants(
+private static IReadOnlyCollection<PaymentParty> CreateDefaultParticipants(
     PaymentParty debtor,
     PaymentParty creditor) =>
   [
-    new PaymentAgentInput(
+    PaymentParty.Create(
       debtor.InstitutionId,
       PaymentAgentRole.DebtorAgent),
-    new PaymentAgentInput(
+    PaymentAgent.Create(
       creditor.InstitutionId,
       PaymentAgentRole.CreditorAgent)
   ];
@@ -811,6 +958,13 @@ private static IReadOnlyCollection<PaymentAgentInput> CreateDefaultParticipants(
   private static InstitutionId CreateInstitutionId(Guid? value = null)
   {
     var idResult = InstitutionId.Create(value ?? Guid.CreateVersion7());
+    Assert.True(idResult.IsSuccess);
+    return idResult.Value;
+  }
+
+  private static AccountId CreateAccountId(Guid? value = null)
+  {
+    var idResult = AccountId.Create(value ?? Guid.CreateVersion7());
     Assert.True(idResult.IsSuccess);
     return idResult.Value;
   }

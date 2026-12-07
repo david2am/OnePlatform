@@ -31,7 +31,7 @@ public sealed class PaymentAgent : Entity<PaymentAgentId>
     PaymentAgentRole role
   )
   {
-    if (institutionId.Value == Guid.Empty)
+    if (institutionId is null)
       return Result.Failure<PaymentAgent>(
           PaymentAgentErrors.InvalidInstitutionId
       );
@@ -41,13 +41,13 @@ public sealed class PaymentAgent : Entity<PaymentAgentId>
           PaymentAgentErrors.InvalidRole
       );
 
-    var participant = new PaymentAgent(
+    var agent = new PaymentAgent(
       PaymentAgentId.New(),
       institutionId,
       role
     );
 
-    return Result.Success(participant);
+    return Result.Success(agent);
   }
 }
 
