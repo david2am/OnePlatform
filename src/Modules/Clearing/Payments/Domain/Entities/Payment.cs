@@ -1,6 +1,7 @@
+using System.Collections.Frozen;
 using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
-using OnePlatform.Clearing.Payments.Domain.Events;
 using OnePlatform.Clearing.Payments.Domain.Enums;
+using OnePlatform.Clearing.Payments.Domain.Events;
 using OnePlatform.Clearing.Payments.Domain.ValueObjects;
 using OnePlatform.Clearing.Shared.Domain.Entities;
 using OnePlatform.Clearing.Shared.Domain.Exceptions;
@@ -16,13 +17,15 @@ public sealed class Payment : AggregateRoot<PaymentId>
   private static readonly TimeSpan FutureInitiationTolerance =
     TimeSpan.FromSeconds(60);
 
-  private static readonly ValidationCheckType[] RequiredChecks =
-  [
-    ValidationCheckType.Schema,
-    ValidationCheckType.Sanctions,
-    ValidationCheckType.Duplicate,
-    ValidationCheckType.Membership
-  ];
+  // Immutable: neither the reference nor the elements can be changed.
+  private static readonly FrozenSet<ValidationCheckType> RequiredChecks =
+    new[]
+    {
+      ValidationCheckType.Schema,
+      ValidationCheckType.Sanctions,
+      ValidationCheckType.Duplicate,
+      ValidationCheckType.Membership
+    }.ToFrozenSet();
 
   // ISO 20022 identifiers.
   public MessageId MessageId { get; private set; }
@@ -47,12 +50,14 @@ public sealed class Payment : AggregateRoot<PaymentId>
   public IReadOnlyCollection<PaymentAgent> Agents => _agents.AsReadOnly();
 
   private readonly List<ValidationResult> _validationResults = [];
-  public IReadOnlyCollection<ValidationResult> ValidationResults => _validationResults.AsReadOnly();
+  public IReadOnlyCollection<ValidationResult> ValidationResults =>
+    _validationResults.AsReadOnly();
 
   private readonly List<StatusEvent> _statusEvents = [];
-  public IReadOnlyCollection<StatusEvent> StatusEvents => _statusEvents.AsReadOnly();
+  public IReadOnlyCollection<StatusEvent> StatusEvents =>
+    _statusEvents.AsReadOnly();
 
-  // Optimistic concurrency token.
+  // Optimistic concurrency token (configure with IsRowVersion() in EF).
   private byte[] RowVersion { get; set; } = [];
 
   // Required by the ORM.
@@ -123,38 +128,31 @@ public sealed class Payment : AggregateRoot<PaymentId>
     if (debtor is null || creditor is null)
       return Result.Failure<Payment>(PaymentErrors.PartyRequired);
 
-    var initiationTimeValidation = ValidateInitiatedAt(
-        initiatedAt,
-        receivedAt);
+    var initiationTimeValidation = ValidateInitiatedAt(initiatedAt, receivedAt);
 
     if (initiationTimeValidation.IsFailure)
-        return Result.Failure<Payment>(
-            initiationTimeValidation.Error);
+      return Result.Failure<Payment>(initiationTimeValidation.Error);
 
     var partiesValidation = ValidateParties(debtor, creditor);
 
     if (partiesValidation.IsFailure)
       return Result.Failure<Payment>(partiesValidation.Error);
 
-    var agentsValidation = ValidateAgents(
-      agents,
-      debtor,
-      creditor
-    );
+    var agentsValidation = ValidateAgents(agents, debtor, creditor);
 
     if (agentsValidation.IsFailure)
       return Result.Failure<Payment>(agentsValidation.Error);
 
-    // should be contained into the agents
-    var senderValidation = ValidateSenderInstitution(
-        senderInstitutionId,
-        agentsValidation.Value);
-
-    if (senderValidation.IsFailure)
-        return Result.Failure<Payment>(senderValidation.Error);
-
     // Use the validated snapshot, not the original collection.
     var paymentAgents = agentsValidation.Value;
+
+    // The sender must be one of the payment's agents.
+    var senderValidation = ValidateSenderInstitution(
+      senderInstitutionId,
+      paymentAgents);
+
+    if (senderValidation.IsFailure)
+      return Result.Failure<Payment>(senderValidation.Error);
 
     var paymentId = PaymentId.New();
 
@@ -167,13 +165,6 @@ public sealed class Payment : AggregateRoot<PaymentId>
 
     if (receivedEvent.IsFailure)
       return Result.Failure<Payment>(receivedEvent.Error);
-
-    var paymentReceivedEvent = new PaymentReceivedDomainEvent(
-        paymentId,
-        PaymentEventType.Received,
-        initiatedAt,
-        receivedAt,
-        null);
 
     var payment = new Payment(
       paymentId,
@@ -189,7 +180,14 @@ public sealed class Payment : AggregateRoot<PaymentId>
     );
 
     payment._statusEvents.Add(receivedEvent.Value);
-    payment.RaiseDomainEvent(paymentReceivedEvent);
+
+    payment.RaiseDomainEvent(
+      new PaymentReceivedDomainEvent(
+        paymentId,
+        PaymentEventType.Received,
+        initiatedAt,
+        receivedAt,
+        null));
 
     return Result.Success(payment);
   }
@@ -200,8 +198,7 @@ public sealed class Payment : AggregateRoot<PaymentId>
 
   private static Result ValidateParties(
     PaymentParty debtor,
-    PaymentParty creditor
-  )
+    PaymentParty creditor)
   {
     // Debtor and creditor must belong to different institutions.
     if (debtor.InstitutionId == creditor.InstitutionId)
@@ -210,14 +207,12 @@ public sealed class Payment : AggregateRoot<PaymentId>
     return Result.Success();
   }
 
-  private static Result<IReadOnlyCollection<PaymentAgent>>
-    ValidateAgents(
-      IReadOnlyCollection<PaymentAgent> agents,
-      PaymentParty debtor,
-      PaymentParty creditor
-    )
+  private static Result<IReadOnlyCollection<PaymentAgent>> ValidateAgents(
+    IReadOnlyCollection<PaymentAgent> agents,
+    PaymentParty debtor,
+    PaymentParty creditor)
   {
-    // agent's list should have at least 2 elements
+    // At least a debtor agent and a creditor agent are needed.
     if (agents is null || agents.Count < 2)
       return Result.Failure<IReadOnlyCollection<PaymentAgent>>(
         PaymentErrors.PaymentAgentRequired);
@@ -235,17 +230,15 @@ public sealed class Payment : AggregateRoot<PaymentId>
         PaymentErrors.InvalidPaymentAgentRole);
 
     // An institution cannot participate more than once with the same role.
-    // Because DebtorAgent and CreditorAgent are already limited to one each,
-    // this can only trigger for any other role (for example an intermediary).
     var hasDuplicateAgents = items
-      .GroupBy(p => new { p.InstitutionId, p.Role })
+      .GroupBy(p => (p.InstitutionId, p.Role))
       .Any(group => group.Count() > 1);
 
     if (hasDuplicateAgents)
       return Result.Failure<IReadOnlyCollection<PaymentAgent>>(
         PaymentErrors.DuplicatePaymentAgents);
 
-    // Exactly one DebtorAgent is required.
+    // Exactly one DebtorAgent, matching the debtor's institution.
     var debtorAgents = items
       .Where(p => p.Role == PaymentAgentRole.DebtorAgent)
       .ToArray();
@@ -254,7 +247,11 @@ public sealed class Payment : AggregateRoot<PaymentId>
       return Result.Failure<IReadOnlyCollection<PaymentAgent>>(
         PaymentErrors.InvalidDebtorAgentCount);
 
-    // Exactly one CreditorAgent is required.
+    if (debtorAgents[0].InstitutionId != debtor.InstitutionId)
+      return Result.Failure<IReadOnlyCollection<PaymentAgent>>(
+        PaymentErrors.DebtorAgentMismatch);
+
+    // Exactly one CreditorAgent, matching the creditor's institution.
     var creditorAgents = items
       .Where(p => p.Role == PaymentAgentRole.CreditorAgent)
       .ToArray();
@@ -263,12 +260,6 @@ public sealed class Payment : AggregateRoot<PaymentId>
       return Result.Failure<IReadOnlyCollection<PaymentAgent>>(
         PaymentErrors.InvalidCreditorAgentCount);
 
-    // DebtorAgent must match the debtor's institution.
-    if (debtorAgents[0].InstitutionId != debtor.InstitutionId)
-      return Result.Failure<IReadOnlyCollection<PaymentAgent>>(
-        PaymentErrors.DebtorAgentMismatch);
-
-    // CreditorAgent must match the creditor's institution.
     if (creditorAgents[0].InstitutionId != creditor.InstitutionId)
       return Result.Failure<IReadOnlyCollection<PaymentAgent>>(
         PaymentErrors.CreditorAgentMismatch);
@@ -282,26 +273,24 @@ public sealed class Payment : AggregateRoot<PaymentId>
     IReadOnlyCollection<PaymentAgent> agents)
   {
     var senderIsParticipant = agents.Any(
-        agent => agent.InstitutionId == senderInstitutionId);
+      agent => agent.InstitutionId == senderInstitutionId);
 
-    if (!senderIsParticipant)
-        return Result.Failure(
-            PaymentErrors.SenderInstitutionNotParticipant);
-
-    return Result.Success();
+    return senderIsParticipant
+      ? Result.Success()
+      : Result.Failure(PaymentErrors.SenderInstitutionNotParticipant);
   }
 
   private static Result ValidateInitiatedAt(
-      DateTimeOffset initiatedAt,
-      DateTimeOffset receivedAt)
+    DateTimeOffset initiatedAt,
+    DateTimeOffset receivedAt)
   {
-      if (initiatedAt < receivedAt - MaximumInitiationAge)
-          return Result.Failure(PaymentErrors.PaymentExpired);
+    if (initiatedAt < receivedAt - MaximumInitiationAge)
+      return Result.Failure(PaymentErrors.PaymentExpired);
 
-      if (initiatedAt > receivedAt + FutureInitiationTolerance)
-          return Result.Failure(PaymentErrors.InvalidInitiationTime);
+    if (initiatedAt > receivedAt + FutureInitiationTolerance)
+      return Result.Failure(PaymentErrors.InvalidInitiationTime);
 
-      return Result.Success();
+    return Result.Success();
   }
 
   #endregion
@@ -316,6 +305,10 @@ public sealed class Payment : AggregateRoot<PaymentId>
     if (!Enum.IsDefined(checkType))
       return Result.Failure(PaymentErrors.InvalidCheckType);
 
+    // Only required checks are accepted, so nothing is stored and ignored.
+    if (!RequiredChecks.Contains(checkType))
+      return Result.Failure(PaymentErrors.CheckNotRequired);
+
     if (!Enum.IsDefined(outcome))
       return Result.Failure(PaymentErrors.InvalidOutcome);
 
@@ -324,6 +317,10 @@ public sealed class Payment : AggregateRoot<PaymentId>
 
     if (_validationResults.Any(v => v.CheckType == checkType))
       return Result.Failure(PaymentErrors.CheckAlreadyRecorded);
+
+    // Checks may arrive in any order, but never before the payment existed.
+    if (checkedAt < ReceivedAt)
+      return Result.Failure(PaymentErrors.TimestampBeforeReceived);
 
     var validationResult = ValidationResult.Create(
       Id,
@@ -361,56 +358,59 @@ public sealed class Payment : AggregateRoot<PaymentId>
     if (!allRecorded)
       return Result.Failure(PaymentErrors.ValidationIncomplete);
 
+    // The decision cannot be older than the checks it is based on.
+    // (All required checks exist here, so the list is never empty.)
+    var lastCheckAt = _validationResults.Max(result => result.CheckedAt);
+
+    if (at < lastCheckAt)
+      return Result.Failure(PaymentErrors.CompletionBeforeChecks);
+
     var failedChecks = _validationResults
-      .Where(result =>
-        RequiredChecks.Contains(result.CheckType) &&
-        !result.Passed)
+      .Where(result => !result.Passed)
       .Select(result => result.CheckType)
       .ToArray();
 
-    if (failedChecks.Length == 0)
-    {
-      var transitionResult = ChangeStatusTo(
-        PaymentStatus.Validated,
-        PaymentEventType.Validated,
-        at
-      );
+    return failedChecks.Length == 0
+      ? Approve(at)
+      : Reject(failedChecks, at);
+  }
 
-      if (transitionResult.IsFailure)
-        return transitionResult;
-
-      RaiseDomainEvent(
-        new PaymentValidationCompletedDomainEvent(Id, at)
-      );
-
-      return Result.Success();
-    }
-
-    var details = "Failed checks: " + string.Join(", ", failedChecks);
-
-    var rejectionResult = ChangeStatusTo(
-      PaymentStatus.Rejected,
-      PaymentEventType.Rejected,
-      at,
-      details
+  private Result Approve(DateTimeOffset at)
+  {
+    var transition = ChangeStatusTo(
+      PaymentStatus.Validated,
+      PaymentEventType.Validated,
+      at
     );
 
-    if (rejectionResult.IsFailure)
-      return rejectionResult;
+    if (transition.IsFailure)
+      return transition;
 
-    RaiseDomainEvent(
-      new PaymentValidationFailedDomainEvent(
-        Id,
-        failedChecks,
-        at)
-    );
+    RaiseDomainEvent(new PaymentValidationCompletedDomainEvent(Id, at));
 
     return Result.Success();
   }
 
-  #endregion
+  private Result Reject(ValidationCheckType[] failedChecks, DateTimeOffset at)
+  {
+    var reason = RejectionReason.FromFailedChecks(failedChecks);
 
-  #region Payment lifecycle
+    var transition = ChangeStatusTo(
+      PaymentStatus.Rejected,
+      PaymentEventType.Rejected,
+      at,
+      reason.ToDetails()
+    );
+
+    if (transition.IsFailure)
+      return transition;
+
+    RaiseDomainEvent(
+      new PaymentValidationFailedDomainEvent(Id, failedChecks, at)
+    );
+
+    return Result.Success();
+  }
 
   #endregion
 
@@ -424,11 +424,10 @@ public sealed class Payment : AggregateRoot<PaymentId>
       (PaymentStatus.Pending, PaymentStatus.Validated) => true,
       (PaymentStatus.Pending, PaymentStatus.Rejected) => true,
 
-      // (PaymentStatus.Validated, PaymentStatus.Settled) => true, // correspond to other processes
-
+      // Handled by other processes (settlement, finality, returns):
+      // (PaymentStatus.Validated, PaymentStatus.Settled) => true,
       // (PaymentStatus.Settled, PaymentStatus.Final) => true,
       // (PaymentStatus.Settled, PaymentStatus.Returned) => true,
-
       // (PaymentStatus.Final, PaymentStatus.Returned) => true,
 
       _ => false
@@ -443,12 +442,7 @@ public sealed class Payment : AggregateRoot<PaymentId>
     if (!CanTransition(Status, next))
       return Result.Failure(PaymentErrors.InvalidTransition);
 
-    var statusEvent = StatusEvent.Create(
-      Id,
-      eventType,
-      at,
-      details
-    );
+    var statusEvent = StatusEvent.Create(Id, eventType, at, details);
 
     if (statusEvent.IsFailure)
       return Result.Failure(statusEvent.Error);
@@ -463,127 +457,116 @@ public sealed class Payment : AggregateRoot<PaymentId>
   #endregion
 }
 
-#region Payment Errors
+
 public static class PaymentErrors
 {
   // Required arguments.
   public static readonly Error MessageIdRequired = new(
     "Payment.MessageIdRequired",
-    "Message Id is required."
-  );
+    "Message Id is required.");
 
   public static readonly Error EndToEndIdRequired = new(
     "Payment.EndToEndIdRequired",
-    "End-to-End ID is required."
-  );
+    "End-to-End ID is required.");
 
   public static readonly Error AmountRequired = new(
     "Payment.AmountRequired",
-    "Amount is required."
-  );
+    "Amount is required.");
 
   public static readonly Error SenderInstitutionRequired = new(
     "Payment.SenderInstitutionRequired",
-    "Sender institution ID is required."
-  );
+    "Sender institution ID is required.");
 
   public static readonly Error PartyRequired = new(
     "Payment.PartyRequired",
-    "Party is required."
-  );
+    "Party is required.");
 
   // Parties.
   public static readonly Error SameInstitution = new(
     "Payment.SameInstitution",
-    "Debtor and creditor cannot belong to the same institution."
-  );
+    "Debtor and creditor cannot belong to the same institution.");
 
-  // PaymentAgents.
+  // Payment agents.
   public static readonly Error PaymentAgentRequired = new(
     "Payment.PaymentAgentRequired",
-    "PaymentAgents are required."
-  );
+    "Payment agents are required.");
 
   public static readonly Error InvalidPaymentAgent = new(
     "Payment.InvalidPaymentAgent",
-    "A agent cannot be null."
-  );
+    "An agent cannot be null.");
 
   public static readonly Error InvalidPaymentAgentRole = new(
     "Payment.InvalidPaymentAgentRole",
-    "A agent has an invalid role."
-  );
+    "An agent has an invalid role.");
 
   public static readonly Error InvalidDebtorAgentCount = new(
     "Payment.InvalidDebtorAgentCount",
-    "A payment must have exactly one debtor agent."
-  );
+    "A payment must have exactly one debtor agent.");
 
   public static readonly Error InvalidCreditorAgentCount = new(
     "Payment.InvalidCreditorAgentCount",
-    "A payment must have exactly one creditor agent."
-  );
+    "A payment must have exactly one creditor agent.");
 
   public static readonly Error DebtorAgentMismatch = new(
     "Payment.DebtorAgentMismatch",
-    "The debtor agent must match the debtor institution."
-  );
+    "The debtor agent must match the debtor institution.");
 
   public static readonly Error CreditorAgentMismatch = new(
     "Payment.CreditorAgentMismatch",
-    "The creditor agent must match the creditor institution."
-  );
+    "The creditor agent must match the creditor institution.");
 
   public static readonly Error DuplicatePaymentAgents = new(
     "Payment.DuplicatePaymentAgents",
-    "An institution cannot participate more than once with the same role."
-  );
+    "An institution cannot participate more than once with the same role.");
+
+  public static readonly Error SenderInstitutionNotParticipant = new(
+    "Payment.SenderInstitutionNotParticipant",
+    "The sender institution must be a payment participant.");
+
+  // Initiation time.
+  public static readonly Error PaymentExpired = new(
+    "Payment.PaymentExpired",
+    "The payment initiation timestamp exceeds the maximum allowed age.");
+
+  public static readonly Error InvalidInitiationTime = new(
+    "Payment.InvalidInitiationTime",
+    "The payment initiation timestamp is too far in the future.");
 
   // Validation lifecycle.
   public static readonly Error InvalidCheckType = new(
     "Payment.InvalidCheckType",
-    "Validation check type is not valid."
-  );
+    "Validation check type is not valid.");
+
+  public static readonly Error CheckNotRequired = new(
+    "Payment.CheckNotRequired",
+    "This validation check is not part of the required checks.");
 
   public static readonly Error InvalidOutcome = new(
     "Payment.InvalidOutcome",
-    "Validation outcome is not valid."
-  );
+    "Validation outcome is not valid.");
 
   public static readonly Error NotPending = new(
     "Payment.NotPending",
-    "The payment is not pending."
-  );
+    "The payment is not pending.");
 
   public static readonly Error CheckAlreadyRecorded = new(
     "Payment.CheckAlreadyRecorded",
-    "This validation check was already recorded."
-  );
+    "This validation check was already recorded.");
 
   public static readonly Error ValidationIncomplete = new(
     "Payment.ValidationIncomplete",
-    "All validation checks must be recorded first."
-  );
+    "All validation checks must be recorded first.");
+
+  public static readonly Error TimestampBeforeReceived = new(
+    "Payment.TimestampBeforeReceived",
+    "A validation check cannot be recorded before the payment was received.");
+
+  public static readonly Error CompletionBeforeChecks = new(
+    "Payment.CompletionBeforeChecks",
+    "Validation cannot be completed before its last recorded check.");
 
   // State transitions.
   public static readonly Error InvalidTransition = new(
     "Payment.InvalidTransition",
-    "This status change is not allowed."
-  );
-
-  public static readonly Error SenderInstitutionNotParticipant = new(
-    "Payment.SenderInstitutionNotParticipant",
-    "The sender institution must be a payment participant."
-  );
-
-  public static readonly Error PaymentExpired = new(
-    "Payment.PaymentExpired",
-    "The payment initiation timestamp exceeds the maximum allowed age."
-  );
-
-  public static readonly Error InvalidInitiationTime = new(
-      "Payment.InvalidInitiationTime",
-      "The payment initiation timestamp is too far in the future."
-  );
+    "This status change is not allowed.");
 }
-#endregion

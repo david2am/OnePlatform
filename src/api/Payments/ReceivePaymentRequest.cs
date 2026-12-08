@@ -170,6 +170,7 @@ public sealed record ReceivePaymentRequest(
             return Result.Failure<ReceivePaymentCommand>(
                 agentsResult.Error);
 
+        // validates datetime format
         var initiatedAtResult = Timestamp.Create(
             InitiatedAt,
             nameof(InitiatedAt));
