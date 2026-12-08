@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialMigration : Migration
+    public partial class UpdatePaymentConfig : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -34,7 +34,6 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     MessageId = table.Column<string>(type: "nvarchar(35)", maxLength: 35, nullable: false),
                     EndToEndId = table.Column<string>(type: "nvarchar(35)", maxLength: 35, nullable: false),
-                    ReturnOf = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     Amount = table.Column<long>(type: "bigint", nullable: false),
                     Currency = table.Column<string>(type: "char(3)", nullable: false),
                     SenderInstitutionId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
@@ -47,17 +46,12 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
                     PaymentType = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
                     Status = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
                     InitiatedAt = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false),
+                    ReceivedAt = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false),
                     RowVersion = table.Column<byte[]>(type: "rowversion", rowVersion: true, nullable: false)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Payments", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_Payments_Payments_ReturnOf",
-                        column: x => x.ReturnOf,
-                        principalTable: "Payments",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateTable(
@@ -66,7 +60,6 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
                 {
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     InstitutionId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    AccountNumber = table.Column<string>(type: "varchar(17)", unicode: false, maxLength: 17, nullable: false),
                     Currency = table.Column<string>(type: "char(3)", nullable: false),
                     OpenedAt = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false),
                     Status = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: false)
@@ -74,13 +67,38 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Accounts", x => x.Id);
-                    table.UniqueConstraint("AK_Accounts_Id_InstitutionId", x => new { x.Id, x.InstitutionId });
                     table.ForeignKey(
                         name: "FK_Accounts_Institutions_InstitutionId",
                         column: x => x.InstitutionId,
                         principalTable: "Institutions",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "PaymentAgents",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    InstitutionId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    Role = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    PaymentId = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_PaymentAgents", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_PaymentAgents_Institutions_InstitutionId",
+                        column: x => x.InstitutionId,
+                        principalTable: "Institutions",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_PaymentAgents_Payments_PaymentId",
+                        column: x => x.PaymentId,
+                        principalTable: "Payments",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -125,84 +143,33 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
                         onDelete: ReferentialAction.Cascade);
                 });
 
-            migrationBuilder.CreateTable(
-                name: "PaymentAgents",
-                columns: table => new
-                {
-                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    PaymentId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    InstitutionId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    AccountId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    Role = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                    Status = table.Column<int>(type: "int", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_agents", x => x.Id);
-                    table.UniqueConstraint("AK_agents_Id_InstitutionId", x => new { x.Id, x.InstitutionId });
-                    table.ForeignKey(
-                        name: "FK_agents_Accounts_AccountId_InstitutionId",
-                        columns: x => new { x.AccountId, x.InstitutionId },
-                        principalTable: "Accounts",
-                        principalColumns: new[] { "Id", "InstitutionId" },
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_agents_Institutions_InstitutionId",
-                        column: x => x.InstitutionId,
-                        principalTable: "Institutions",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_agents_Payments_PaymentId",
-                        column: x => x.PaymentId,
-                        principalTable: "Payments",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                });
-
             migrationBuilder.CreateIndex(
-                name: "IX_Accounts_InstitutionId_AccountNumber",
-                table: "Accounts",
-                columns: new[] { "InstitutionId", "AccountNumber" },
-                unique: true);
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Accounts_InstitutionId_Currency",
+                name: "UX_Accounts_InstitutionId_Currency",
                 table: "Accounts",
                 columns: new[] { "InstitutionId", "Currency" },
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_Institutions_RoutingNumber",
+                name: "UX_Institutions_RoutingNumber",
                 table: "Institutions",
                 column: "RoutingNumber",
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_agents_AccountId_InstitutionId",
-                table: "PaymentAgents",
-                columns: new[] { "AccountId", "InstitutionId" });
-
-            migrationBuilder.CreateIndex(
-                name: "IX_agents_InstitutionId",
+                name: "IX_PaymentAgents_InstitutionId",
                 table: "PaymentAgents",
                 column: "InstitutionId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_agents_PaymentId_InstitutionId",
+                name: "IX_PaymentAgents_PaymentId_InstitutionId_Role",
                 table: "PaymentAgents",
-                columns: new[] { "PaymentId", "InstitutionId" },
+                columns: new[] { "PaymentId", "InstitutionId", "Role" },
                 unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_Payments_EndToEndId",
                 table: "Payments",
                 column: "EndToEndId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Payments_ReturnOf",
-                table: "Payments",
-                column: "ReturnOf");
 
             migrationBuilder.CreateIndex(
                 name: "UX_Payments_Sender_Message_EndToEnd",
@@ -226,6 +193,9 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
+                name: "Accounts");
+
+            migrationBuilder.DropTable(
                 name: "PaymentAgents");
 
             migrationBuilder.DropTable(
@@ -235,13 +205,10 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
                 name: "ValidationResults");
 
             migrationBuilder.DropTable(
-                name: "Accounts");
+                name: "Institutions");
 
             migrationBuilder.DropTable(
                 name: "Payments");
-
-            migrationBuilder.DropTable(
-                name: "Institutions");
         }
     }
 }

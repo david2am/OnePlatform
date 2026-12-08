@@ -107,8 +107,8 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
-                    b.Property<Guid?>("ReturnOf")
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .HasColumnType("datetimeoffset");
 
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
@@ -128,8 +128,6 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
 
                     b.HasIndex("EndToEndId")
                         .HasDatabaseName("IX_Payments_EndToEndId");
-
-                    b.HasIndex("ReturnOf");
 
                     b.HasIndex("SenderInstitutionId", "MessageId", "EndToEndId")
                         .IsUnique()
@@ -233,11 +231,6 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
 
             modelBuilder.Entity("OnePlatform.Clearing.Payments.Domain.Entities.Payment", b =>
                 {
-                    b.HasOne("OnePlatform.Clearing.Payments.Domain.Entities.Payment", null)
-                        .WithMany()
-                        .HasForeignKey("ReturnOf")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.OwnsOne("OnePlatform.Clearing.Payments.Domain.ValueObjects.PaymentParty", "Creditor", b1 =>
                         {
                             b1.Property<Guid>("PaymentId")
