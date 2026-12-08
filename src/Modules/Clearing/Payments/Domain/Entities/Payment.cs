@@ -212,10 +212,14 @@ public sealed class Payment : AggregateRoot<PaymentId>
     PaymentParty debtor,
     PaymentParty creditor)
   {
-    // At least a debtor agent and a creditor agent are needed.
-    if (agents is null || agents.Count < 2)
+    if (agents is null)
       return Result.Failure<IReadOnlyCollection<PaymentAgent>>(
         PaymentErrors.PaymentAgentRequired);
+
+    // At least a debtor agent and a creditor agent are needed.
+    if (agents.Count < 2)
+      return Result.Failure<IReadOnlyCollection<PaymentAgent>>(
+        PaymentErrors.PaymentAgentCount);
 
     // Create a stable snapshot before validation.
     var items = agents.ToArray();
@@ -490,6 +494,10 @@ public static class PaymentErrors
   public static readonly Error PaymentAgentRequired = new(
     "Payment.PaymentAgentRequired",
     "Payment agents are required.");
+
+  public static readonly Error PaymentAgentCount = new(
+    "Payment.PaymentAgentCount",
+    "We need at least 2 agents.");
 
   public static readonly Error InvalidPaymentAgent = new(
     "Payment.InvalidPaymentAgent",

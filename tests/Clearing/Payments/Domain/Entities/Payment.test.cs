@@ -206,7 +206,7 @@ public class PaymentReceiveTests
     var args = new PaymentFixtures.Args();
     args.Agents = [args.Agents![0]];
 
-    Assert.Equal(PaymentErrors.PaymentAgentRequired, args.Receive().Error);
+    Assert.Equal(PaymentErrors.PaymentAgentCount, args.Receive().Error);
   }
 
   [Fact]
@@ -224,6 +224,7 @@ public class PaymentReceiveTests
     args.Agents =
     [
       PaymentFixtures.Agent(args.CreditorBank, PaymentAgentRole.CreditorAgent),
+      PaymentFixtures.Agent(args.CreditorBank, PaymentAgentRole.IntermediaryAgent),
     ];
 
     Assert.Equal(PaymentErrors.InvalidDebtorAgentCount, args.Receive().Error);
@@ -236,6 +237,7 @@ public class PaymentReceiveTests
     args.Agents =
     [
       PaymentFixtures.Agent(args.DebtorBank, PaymentAgentRole.DebtorAgent),
+      PaymentFixtures.Agent(args.DebtorBank, PaymentAgentRole.IntermediaryAgent),
     ];
 
     Assert.Equal(PaymentErrors.InvalidCreditorAgentCount, args.Receive().Error);
