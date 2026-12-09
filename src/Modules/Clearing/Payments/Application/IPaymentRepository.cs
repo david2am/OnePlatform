@@ -1,4 +1,5 @@
 
+using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
 using OnePlatform.Clearing.Payments.Domain.Entities;
 using OnePlatform.Clearing.Payments.Domain.ValueObjects;
 
@@ -13,6 +14,12 @@ public interface IPaymentRepository
 
   Task<Payment?> GetByIdAsync(
     PaymentId id,
+    CancellationToken ct = default
+  );
+
+  Task<bool> ExistsAsync(
+    InstitutionId institutionId,
+    MessageId messageId,
     CancellationToken ct = default
   );
 }

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using OnePlatform.Clearing.Accounts.Application;
 using OnePlatform.Clearing.Accounts.Domain.Entities;
+using OnePlatform.Clearing.Accounts.Domain.Enums;
 using OnePlatform.Clearing.Accounts.Domain.ValueObjects;
 using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
 using OnePlatform.Clearing.Shared.Domain.ValueObjects;
@@ -52,4 +53,18 @@ internal sealed class AccountRepository : IAccountRepository
       .Where(a => a.InstitutionId == institutionId)
       .OrderBy(a => a.Currency)
       .ToListAsync(ct);
+
+  public async Task<AccountStatus?> GetStatusAsync(
+    InstitutionId institutionId,
+    Currency currency,
+    CancellationToken ct
+)
+{
+    return await _context.Accounts
+        .Where(a =>
+            a.InstitutionId == institutionId &&
+            a.Currency == currency)
+        .Select(a => (AccountStatus?)a.Status)
+        .SingleOrDefaultAsync(ct);
+}
 }

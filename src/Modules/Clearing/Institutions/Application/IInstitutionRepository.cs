@@ -19,4 +19,8 @@ public interface IInstitutionRepository
     RoutingNumber routingNumber,
     CancellationToken ct = default
   );
+
+  Task<bool> IsActiveMemberAsync(
+    InstitutionId id,
+    CancellationToken ct);
 }

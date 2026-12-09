@@ -13,6 +13,6 @@ public sealed record ReceivePaymentCommand(
   InstitutionId SenderInstitutionId,
   PaymentParty Debtor,
   PaymentParty Creditor,
-  IReadOnlyCollection<ParticipantInput> Participants,
+  IReadOnlyCollection<PaymentAgent> Agents,
   DateTimeOffset InitiatedAt
 ) : ICommand<Payment>;

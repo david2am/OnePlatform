@@ -6,7 +6,7 @@ namespace OnePlatform.Clearing.Payments.Domain.Events;
 
 public sealed record PaymentRecordedValidationDomainEvent(
   PaymentId PaymentId,
-  ValidationCheckType CheckType,
+  ValidationCheck CheckType,
   ValidationOutcome Outcome,
   DateTimeOffset OccurredAt
 ) : IDomainEvent;

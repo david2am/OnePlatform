@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
 using OnePlatform.Clearing.Payments.Application;
 using OnePlatform.Clearing.Payments.Domain.Entities;
 using OnePlatform.Clearing.Payments.Domain.ValueObjects;
@@ -15,19 +16,10 @@ internal class PaymentRepository : IPaymentRepository
     _context = context;
   }
 
-  public async Task AddAsync(Payment payment, CancellationToken ct)
-  {
-    try
-    {
-        await _context.Payments.AddAsync(payment, ct);
-        await _context.SaveChangesAsync(ct);
-    }
-    catch (DbUpdateConcurrencyException)
-    {
-        // TODO: improve later
-        // return Result.Failure(PaymentErrors.ConcurrencyConflict);
-    }
-  }
+  public async Task AddAsync(
+    Payment payment,
+    CancellationToken ct
+  ) => await _context.Payments.AddAsync(payment, ct);
 
   public async Task<Payment?> GetByIdAsync(
     PaymentId id,
@@ -38,4 +30,15 @@ internal class PaymentRepository : IPaymentRepository
         .Include(p => p.StatusEvents)
         .FirstOrDefaultAsync(p => p.Id == id, ct);
         // TODO: add this validation later: && p.InstitutionId == callerInstitutionId
+
+  public async Task<bool> ExistsAsync(
+    InstitutionId institutionId,
+    MessageId messageId,
+    CancellationToken ct
+  ) => await _context.Payments
+      .AnyAsync(
+            p => p.SenderInstitutionId == institutionId
+                && p.MessageId == messageId,
+            ct
+        );
 }

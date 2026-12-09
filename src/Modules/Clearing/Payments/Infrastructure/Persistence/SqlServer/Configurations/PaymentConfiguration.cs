@@ -39,12 +39,6 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
             .HasMaxLength(35)
             .IsRequired();
 
-        // Return relationship (a return points to the original payment)
-        builder.HasOne<Payment>()
-            .WithMany()
-            .HasForeignKey(p => p.ReturnOf)
-            .OnDelete(DeleteBehavior.Restrict);
-
         // Payment properties
         builder.Property(p => p.PaymentType)
             .HasConversion<string>()
@@ -116,15 +110,15 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         builder.Navigation(p => p.Amount)
             .IsRequired();
 
-        // Participants
-        builder.HasMany(p => p.Participants)
+        // PaymentAgents
+        builder.HasMany(p => p.Agents)
             .WithOne()
             .HasForeignKey("PaymentId")
             .IsRequired()
             .OnDelete(DeleteBehavior.Cascade);
 
-        builder.Navigation(p => p.Participants)
-            .HasField("_participants")
+        builder.Navigation(p => p.Agents)
+            .HasField("_agents")
             .UsePropertyAccessMode(PropertyAccessMode.Field);
 
         // Validation results
@@ -150,17 +144,10 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         // ------------------------------------------------------------------
         // Uniqueness rules
         // ------------------------------------------------------------------
-
-        // Rule 1. Inside one message, a sender cannot reuse the same EndToEndId.
-        //  - The sender is part of the key because a MessageId is only unique per sender.
-        //  - NOTPROVIDED is excluded: many payments can legitimately carry it.
-        //    (Duplicates with NOTPROVIDED must be detected some other way.)
-        //  - Domain code should check for the duplicate BEFORE inserting;
-        //    this index is the last safety net for two requests arriving at the same time.
-        builder.HasIndex(p => new { p.SenderInstitutionId, p.MessageId, p.EndToEndId })
+        // Duplicates are usually defined per sender + MessageId.
+        builder.HasIndex(p => new { p.SenderInstitutionId, p.MessageId })
             .IsUnique()
-            .HasFilter("[EndToEndId] <> 'NOTPROVIDED'")
-            .HasDatabaseName("UX_Payments_Sender_Message_EndToEnd");
+            .HasDatabaseName("UX_Payments_Sender_Message");
 
         // Lookup only (NOT unique): find payments by their EndToEndId,
         // for example when a return or a status report refers to the original payment.

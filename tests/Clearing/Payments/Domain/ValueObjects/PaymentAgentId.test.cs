@@ -3,7 +3,7 @@ using OnePlatform.Clearing.Payments.Domain.ValueObjects;
 
 namespace OnePlatform.Clearing.Tests.Payments.Domain.ValueObjects;
 
-public sealed class ParticipantIdTests
+public sealed class PaymentAgentIdTests
 {
     [Fact]
     public void FromGuid_WithValidGuid_ShouldCreateParticipantId()
@@ -12,7 +12,7 @@ public sealed class ParticipantIdTests
         var guid = Guid.NewGuid();
 
         // Act
-        var participantId = ParticipantId.FromGuid(guid);
+        var participantId = PaymentAgentId.FromGuid(guid);
 
         // Assert
         Assert.Equal(guid, participantId.Value);
@@ -25,7 +25,7 @@ public sealed class ParticipantIdTests
         var guid = Guid.NewGuid();
 
         // Act
-        var result = ParticipantId.Create(guid);
+        var result = PaymentAgentId.Create(guid);
 
         // Assert
         Assert.True(result.IsSuccess);
@@ -39,18 +39,18 @@ public sealed class ParticipantIdTests
         var guid = Guid.Empty;
 
         // Act
-        var result = ParticipantId.Create(guid);
+        var result = PaymentAgentId.Create(guid);
 
         // Assert
         Assert.True(result.IsFailure);
-        Assert.Equal(ParticipantIdErrors.Required, result.Error);
+        Assert.Equal(PaymentAgentErrors.Required, result.Error);
     }
 
     [Fact]
     public void New_ShouldGenerateNonEmptyGuid()
     {
         // Act
-        var participantId = ParticipantId.New();
+        var participantId = PaymentAgentId.New();
 
         // Assert
         Assert.NotEqual(Guid.Empty, participantId.Value);
@@ -60,7 +60,7 @@ public sealed class ParticipantIdTests
     public void New_ShouldGenerateVersion7Guid()
     {
         // Act
-        var participantId = ParticipantId.New();
+        var participantId = PaymentAgentId.New();
 
         // Assert
         Assert.Equal(7, participantId.Value.Version);
@@ -70,8 +70,8 @@ public sealed class ParticipantIdTests
     public void New_ShouldGenerateUniqueIds()
     {
         // Act
-        var first = ParticipantId.New();
-        var second = ParticipantId.New();
+        var first = PaymentAgentId.New();
+        var second = PaymentAgentId.New();
 
         // Assert
         Assert.NotEqual(first, second);

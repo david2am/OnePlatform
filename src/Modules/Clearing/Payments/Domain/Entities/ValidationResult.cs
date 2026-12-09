@@ -8,7 +8,7 @@ namespace OnePlatform.Clearing.Payments.Domain.Entities;
 public sealed class ValidationResult : Entity<Guid>
 {
   public PaymentId PaymentId { get; }
-  public ValidationCheckType CheckType { get; }
+  public ValidationCheck CheckType { get; }
   public ValidationOutcome Outcome { get; }
   public DateTimeOffset CheckedAt { get; }
   private static readonly TimeSpan AllowedClockSkew =
@@ -23,7 +23,7 @@ public sealed class ValidationResult : Entity<Guid>
   private ValidationResult(
     Guid id,
     PaymentId paymentId,
-    ValidationCheckType checkType,
+    ValidationCheck checkType,
     ValidationOutcome outcome,
     DateTimeOffset checkedAt
   ) : base(id)
@@ -36,10 +36,9 @@ public sealed class ValidationResult : Entity<Guid>
 
   public static Result<ValidationResult> Create(
     PaymentId paymentId,
-    ValidationCheckType checkType,
+    ValidationCheck checkType,
     ValidationOutcome outcome,
-    DateTimeOffset checkedAt,
-    DateTimeOffset now)
+    DateTimeOffset checkedAt)
   {
     if (paymentId is null)
       return Result.Failure<ValidationResult>(
@@ -52,10 +51,6 @@ public sealed class ValidationResult : Entity<Guid>
     if (!Enum.IsDefined(outcome))
       return Result.Failure<ValidationResult>(
         ValidationResultErrors.InvalidOutcome);
-
-    if (checkedAt > now + AllowedClockSkew)
-    return Result.Failure<ValidationResult>(
-        ValidationResultErrors.CheckedAtInFuture);
 
     return Result.Success<ValidationResult>(
       new(
@@ -83,8 +78,4 @@ public static class ValidationResultErrors
     "ValidationResult.InvalidOutcome",
     "Validation outcome is invalid."
   );
-  public static readonly Error CheckedAtInFuture = new(
-    "ValidationResult.CheckedAtInFuture",
-    "Validation timestamp cannot be in the future."
-);
 }

@@ -12,8 +12,8 @@ using OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer;
 namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migrations
 {
     [DbContext(typeof(ClearingDbContext))]
-    [Migration("20261130210535_RemovePaymentIdFromParticipant")]
-    partial class RemovePaymentIdFromParticipant
+    [Migration("20261208001831_UpdatePaymentConfig")]
+    partial class UpdatePaymentConfig
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -29,12 +29,6 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("AccountNumber")
-                        .IsRequired()
-                        .HasMaxLength(17)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(17)");
 
                     b.Property<string>("Currency")
                         .IsRequired()
@@ -53,11 +47,9 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
 
                     b.HasKey("Id");
 
-                    b.HasIndex("InstitutionId", "AccountNumber")
-                        .IsUnique();
-
                     b.HasIndex("InstitutionId", "Currency")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("UX_Accounts_InstitutionId_Currency");
 
                     b.ToTable("Accounts", (string)null);
                 });
@@ -86,51 +78,13 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
                     b.HasKey("Id");
 
                     b.HasIndex("RoutingNumber")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("UX_Institutions_RoutingNumber");
 
                     b.ToTable("Institutions", null, t =>
                         {
                             t.HasCheckConstraint("CK_Institutions_Membership", "[IsMember] = 0 OR [MembershipSince] IS NOT NULL");
                         });
-                });
-
-            modelBuilder.Entity("OnePlatform.Clearing.Payments.Domain.Entities.Participant", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("AccountId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("InstitutionId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("PaymentId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("Role")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<int>("Status")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasAlternateKey("Id", "InstitutionId");
-
-                    b.HasIndex("InstitutionId");
-
-                    b.HasIndex("AccountId", "InstitutionId");
-
-                    b.HasIndex("PaymentId", "AccountId")
-                        .IsUnique();
-
-                    b.HasIndex("PaymentId", "InstitutionId", "Role")
-                        .IsUnique();
-
-                    b.ToTable("Participants", (string)null);
                 });
 
             modelBuilder.Entity("OnePlatform.Clearing.Payments.Domain.Entities.Payment", b =>
@@ -156,8 +110,8 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
-                    b.Property<Guid?>("ReturnOf")
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .HasColumnType("datetimeoffset");
 
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
@@ -178,14 +132,38 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
                     b.HasIndex("EndToEndId")
                         .HasDatabaseName("IX_Payments_EndToEndId");
 
-                    b.HasIndex("ReturnOf");
-
                     b.HasIndex("SenderInstitutionId", "MessageId", "EndToEndId")
                         .IsUnique()
                         .HasDatabaseName("UX_Payments_Sender_Message_EndToEnd")
                         .HasFilter("[EndToEndId] <> 'NOTPROVIDED'");
 
                     b.ToTable("Payments", (string)null);
+                });
+
+            modelBuilder.Entity("OnePlatform.Clearing.Payments.Domain.Entities.PaymentAgent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("InstitutionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("PaymentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InstitutionId");
+
+                    b.HasIndex("PaymentId", "InstitutionId", "Role")
+                        .IsUnique();
+
+                    b.ToTable("PaymentAgents", (string)null);
                 });
 
             modelBuilder.Entity("OnePlatform.Clearing.Payments.Domain.Entities.StatusEvent", b =>
@@ -254,39 +232,18 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("OnePlatform.Clearing.Payments.Domain.Entities.Participant", b =>
-                {
-                    b.HasOne("OnePlatform.Clearing.Institutions.Domain.Entities.Institution", null)
-                        .WithMany()
-                        .HasForeignKey("InstitutionId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("OnePlatform.Clearing.Payments.Domain.Entities.Payment", null)
-                        .WithMany("Participants")
-                        .HasForeignKey("PaymentId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("OnePlatform.Clearing.Accounts.Domain.Entities.Account", null)
-                        .WithMany()
-                        .HasForeignKey("AccountId", "InstitutionId")
-                        .HasPrincipalKey("Id", "InstitutionId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("OnePlatform.Clearing.Payments.Domain.Entities.Payment", b =>
                 {
-                    b.HasOne("OnePlatform.Clearing.Payments.Domain.Entities.Payment", null)
-                        .WithMany()
-                        .HasForeignKey("ReturnOf")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.OwnsOne("OnePlatform.Clearing.Payments.Domain.ValueObjects.PaymentParty", "Creditor", b1 =>
                         {
                             b1.Property<Guid>("PaymentId")
                                 .HasColumnType("uniqueidentifier");
+
+                            b1.Property<string>("AccountNumber")
+                                .IsRequired()
+                                .HasMaxLength(50)
+                                .HasColumnType("nvarchar(50)")
+                                .HasColumnName("CreditorAccountNumber");
 
                             b1.Property<Guid>("InstitutionId")
                                 .HasColumnType("uniqueidentifier")
@@ -297,12 +254,6 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
                                 .HasMaxLength(200)
                                 .HasColumnType("nvarchar(200)")
                                 .HasColumnName("CreditorName");
-
-                            b1.Property<string>("PartyAccountNumber")
-                                .IsRequired()
-                                .HasMaxLength(50)
-                                .HasColumnType("nvarchar(50)")
-                                .HasColumnName("CreditorAccountNumber");
 
                             b1.HasKey("PaymentId");
 
@@ -317,6 +268,12 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
                             b1.Property<Guid>("PaymentId")
                                 .HasColumnType("uniqueidentifier");
 
+                            b1.Property<string>("AccountNumber")
+                                .IsRequired()
+                                .HasMaxLength(50)
+                                .HasColumnType("nvarchar(50)")
+                                .HasColumnName("DebtorAccountNumber");
+
                             b1.Property<Guid>("InstitutionId")
                                 .HasColumnType("uniqueidentifier")
                                 .HasColumnName("DebtorInstitutionId");
@@ -326,12 +283,6 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
                                 .HasMaxLength(200)
                                 .HasColumnType("nvarchar(200)")
                                 .HasColumnName("DebtorName");
-
-                            b1.Property<string>("PartyAccountNumber")
-                                .IsRequired()
-                                .HasMaxLength(50)
-                                .HasColumnType("nvarchar(50)")
-                                .HasColumnName("DebtorAccountNumber");
 
                             b1.HasKey("PaymentId");
 
@@ -373,6 +324,21 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("OnePlatform.Clearing.Payments.Domain.Entities.PaymentAgent", b =>
+                {
+                    b.HasOne("OnePlatform.Clearing.Institutions.Domain.Entities.Institution", null)
+                        .WithMany()
+                        .HasForeignKey("InstitutionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("OnePlatform.Clearing.Payments.Domain.Entities.Payment", null)
+                        .WithMany("Agents")
+                        .HasForeignKey("PaymentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("OnePlatform.Clearing.Payments.Domain.Entities.StatusEvent", b =>
                 {
                     b.HasOne("OnePlatform.Clearing.Payments.Domain.Entities.Payment", null)
@@ -393,7 +359,7 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
 
             modelBuilder.Entity("OnePlatform.Clearing.Payments.Domain.Entities.Payment", b =>
                 {
-                    b.Navigation("Participants");
+                    b.Navigation("Agents");
 
                     b.Navigation("StatusEvents");
 

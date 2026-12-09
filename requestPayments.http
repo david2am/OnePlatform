@@ -22,8 +22,8 @@ Content-Type: application/json
   "CreditorName": "Laura",
   "CreditorInstitutionId": "01A1F9A4-8E7D-77D8-9A13-580CC6B90E0F",
 
-  // Participants
-  "Participants": [
+  // PaymentAgents
+  "PaymentAgents": [
     {
       "InstitutionId": "01A1F9A4-80A6-7172-927F-B841E91C7193",
       "AccountId": "01A1F9A6-9AA0-7ADD-A131-AC6030F25B40",
@@ -62,8 +62,8 @@ Content-Type: application/json
   "CreditorName": "Laura",
   "CreditorInstitutionId": "01A1F9A4-8E7D-77D8-9A13-580CC6B90E0F",
 
-  // Participants
-  "Participants": [
+  // PaymentAgents
+  "PaymentAgents": [
     {
       "InstitutionId": "01A1F9A4-80A6-7172-927F-B841E91C7193",
       "AccountId": "01A1F9A6-9AA0-7ADD-A131-AC6030F25B40",

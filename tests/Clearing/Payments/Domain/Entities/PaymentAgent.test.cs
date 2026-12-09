@@ -6,13 +6,10 @@ using OnePlatform.Clearing.Payments.Domain.Enums;
 
 namespace OnePlatform.Clearing.Payments.Domain.Tests.Entities;
 
-public sealed class ParticipantTests
+public sealed class PaymentAgentTests
 {
     private static InstitutionId CreateInstitutionId() =>
         InstitutionId.Create(Guid.NewGuid()).Value;
-
-    private static AccountId CreateAccountId() =>
-        AccountId.Create(Guid.NewGuid()).Value;
 
     #region Create
 
@@ -21,13 +18,11 @@ public sealed class ParticipantTests
     {
         // Arrange
         var institutionId = CreateInstitutionId();
-        var accountId = CreateAccountId();
 
         // Act
-        var result = Participant.Create(
+        var result = PaymentAgent.Create(
             institutionId,
-            accountId,
-            ParticipantRole.DebtorAgent
+            PaymentAgentRole.DebtorAgent
         );
 
         // Assert
@@ -40,13 +35,11 @@ public sealed class ParticipantTests
     {
         // Arrange
         var institutionId = CreateInstitutionId();
-        var accountId = CreateAccountId();
 
         // Act
-        var result = Participant.Create(
+        var result = PaymentAgent.Create(
             institutionId,
-            accountId,
-            ParticipantRole.DebtorAgent
+            PaymentAgentRole.DebtorAgent
         );
 
         // Assert
@@ -59,13 +52,11 @@ public sealed class ParticipantTests
     {
         // Arrange
         var institutionId = CreateInstitutionId();
-        var accountId = CreateAccountId();
 
         // Act
-        var result = Participant.Create(
+        var result = PaymentAgent.Create(
             institutionId,
-            accountId,
-            ParticipantRole.DebtorAgent
+            PaymentAgentRole.DebtorAgent
         );
 
         // Assert
@@ -73,61 +64,20 @@ public sealed class ParticipantTests
     }
 
     [Fact]
-    public void Create_WithValidData_ShouldPreserveAccountId()
-    {
-        // Arrange
-        var institutionId = CreateInstitutionId();
-        var accountId = CreateAccountId();
-
-        // Act
-        var result = Participant.Create(
-            institutionId,
-            accountId,
-            ParticipantRole.DebtorAgent
-        );
-
-        // Assert
-        Assert.Equal(accountId, result.Value.AccountId);
-    }
-
-    [Fact]
     public void Create_WithValidData_ShouldPreserveRole()
     {
         // Arrange
         var institutionId = CreateInstitutionId();
-        var accountId = CreateAccountId();
-        var role = ParticipantRole.CreditorAgent;
+        var role = PaymentAgentRole.CreditorAgent;
 
         // Act
-        var result = Participant.Create(
+        var result = PaymentAgent.Create(
             institutionId,
-            accountId,
             role
         );
 
         // Assert
         Assert.Equal(role, result.Value.Role);
-    }
-
-    [Fact]
-    public void Create_WithValidData_ShouldSetInitialStatusToProcessing()
-    {
-        // Arrange
-        var institutionId = CreateInstitutionId();
-        var accountId = CreateAccountId();
-
-        // Act
-        var result = Participant.Create(
-            institutionId,
-            accountId,
-            ParticipantRole.DebtorAgent
-        );
-
-        // Assert
-        Assert.Equal(
-            ParticipantStatus.Processing,
-            result.Value.Status
-        );
     }
 
     #endregion
@@ -139,20 +89,18 @@ public sealed class ParticipantTests
     {
         // Arrange
         var institutionId = CreateInstitutionId();
-        var accountId = CreateAccountId();
-        var invalidRole = (ParticipantRole)999;
+        var invalidRole = (PaymentAgentRole)999;
 
         // Act
-        var result = Participant.Create(
+        var result = PaymentAgent.Create(
             institutionId,
-            accountId,
             invalidRole
         );
 
         // Assert
         Assert.True(result.IsFailure);
         Assert.Equal(
-            ParticipantErrors.InvalidRole,
+            PaymentAgentErrors.InvalidRole,
             result.Error
         );
     }
@@ -166,19 +114,16 @@ public sealed class ParticipantTests
     {
         // Arrange
         var institutionId = CreateInstitutionId();
-        var accountId = CreateAccountId();
 
         // Act
-        var first = Participant.Create(
+        var first = PaymentAgent.Create(
             institutionId,
-            accountId,
-            ParticipantRole.DebtorAgent
+            PaymentAgentRole.DebtorAgent
         );
 
-        var second = Participant.Create(
+        var second = PaymentAgent.Create(
             institutionId,
-            accountId,
-            ParticipantRole.DebtorAgent
+            PaymentAgentRole.DebtorAgent
         );
 
         // Assert
