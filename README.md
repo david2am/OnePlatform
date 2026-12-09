@@ -5,87 +5,161 @@ OnePlatform is an educational .NET project exploring payment clearing and settle
 ## Repository structure
 
 ```text
-onePlatform.slnx                         Solution containing all four projects
-onePlatform.csproj                       ASP.NET Core API and application entry point
+onePlatform.slnx                    Solution file
+onePlatform.csproj                  ASP.NET Core API — entry point
 src/
-  Api/PaymentsController.cs              Payment API endpoint
+  Api/
+    Accounts/                       Account API endpoints and request models
+    Institutions/                   Institution API endpoints and request models
+    Payments/                       Payment API endpoints and request models
+  Modules/
+    Clearing/
+      Accounts/                     Account aggregate (domain, application, infrastructure)
+      Institutions/                 Institution aggregate (domain, application, infrastructure)
+      Payments/                     Payment aggregate (domain, application, infrastructure)
+      Shared/                       Cross-cutting abstractions: base entities, value objects,
+                                    Result<T>/Error types, EF Core DbContext, migrations
+tests/
   Clearing/
-    OnePlatform.Clearing.Domain/         Clearing domain model
-    OnePlatform.Clearing.Application/    Application use cases
-    OnePlatform.Clearing.Infrastructure/ Infrastructure implementations
-onePlatform.http                         Sample API request (VS Code REST Client)
+    Accounts/                       Unit tests for the Account aggregate
+requestAccounts.http                Sample account requests (VS Code REST Client)
+requestInstitutions.http            Sample institution requests
+requestPayments.http                Sample payment requests
+justfile                            Task runner (see Common tasks below)
 ```
 
-The solution groups the API entry-point project with the three Clearing projects. The API references the Application and Infrastructure projects; both depend on Domain.
+The Clearing module follows a vertical-slice layout: each aggregate owns its Domain, Application, and Infrastructure layers. The API project references the Clearing module and wires everything together through `DependencyInjection.cs`.
+
+## Architecture
+
+The project uses **CQRS with MediatR**: every write is a `ICommand`/`ICommandHandler` pair and every read is a `IQuery`/`IQueryHandler` pair. Handlers return a `Result<T>` that wraps either a value or an `Error`; controllers map errors to HTTP problem responses (422, 409, 404, or 500).
+
+Persistence is SQL Server via Entity Framework Core. The `ClearingDbContext` holds all three aggregates and is configured through EF Fluent API in each aggregate's `Infrastructure/Persistence/SqlServer/` folder.
+
+## Prerequisites
+
+- [.NET 10 SDK](https://dotnet.microsoft.com/download)
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (for SQL Server)
+- [`just`](https://github.com/casey/just) task runner (optional but recommended)
 
 ## Run locally
 
-You need the **.NET 10 SDK**. From the repository root, run:
-
 ```bash
-dotnet run --project onePlatform.csproj
+# 1. Start SQL Server
+just db-create        # first time only — creates the Docker container
+just db-start         # subsequent runs
+
+# 2. Set the connection string secret
+just secrets-init
+just secrets-set
+
+# 3. Apply migrations
+just db-update
+
+# 4. Start the API
+just run
 ```
 
-The default `http` launch profile serves the API at `http://localhost:5221`. In Development, the OpenAPI document is available at [http://localhost:5221/openapi/v1.json](http://localhost:5221/openapi/v1.json).
+The API is served at `http://localhost:5221`. In Development, the OpenAPI document is at [http://localhost:5221/openapi/v1.json](http://localhost:5221/openapi/v1.json).
 
-## Try the API
+## Common tasks
 
-Send a request with curl:
+| Command | Description |
+|---|---|
+| `just run` | Start the API |
+| `just watch` | Start with hot reload |
+| `just build` | Build the solution |
+| `just test` | Run all tests |
+| `just db-start` / `just db-stop` | Start or stop the SQL Server container |
+| `just db-update` | Apply pending EF Core migrations |
+| `just migration <name>` | Add a new migration |
+| `just migration-remove` | Remove the last unapplied migration |
+| `just db-reset` | Drop and recreate the database |
+| `just secrets-set` | Store the connection string in user secrets |
 
-```bash
-curl -X POST http://localhost:5221/api/payments \
-  -H "Content-Type: application/json" \
-  -d '{"message":"Hello, OnePlatform"}'
+Run `just` with no arguments to list all available tasks.
+
+## API endpoints
+
+### Institutions
+
+| Method | Path | Description |
+|---|---|---|
+| `POST` | `/api/institutions` | Register a new institution |
+| `PUT` | `/api/institutions/{id}/membership` | Enroll an institution as a member |
+| `GET` | `/api/institutions?routingNumber={rn}` | Look up an institution by routing number |
+
+**Register an institution**
+```http
+POST http://localhost:5221/api/institutions
+Content-Type: application/json
+
+{
+  "Name": "CU A",
+  "RoutingNumber": "021000021",
+  "IsMember": true,
+  "MembershipSince": "2020-10-30T14:00:00Z"
+}
 ```
 
-The current `POST /api/payments` endpoint is a placeholder: it returns the text `dumb message` and does not yet process the request body. You can also run the sample request in `onePlatform.http` with the VS Code REST Client extension.
+### Accounts
 
+| Method | Path | Description |
+|---|---|---|
+| `POST` | `/api/accounts` | Open a new account |
+| `PUT` | `/api/accounts/{id}/status` | Change account status |
+| `GET` | `/api/accounts?institutionId={id}` | List accounts for an institution |
 
-## Store Secrets
+**Open an account**
+```http
+POST http://localhost:5221/api/accounts
+Content-Type: application/json
 
-Use dotnet user secrets instead of the appsettings file:
-
-```bash
-dotnet user-secrets init
-
-dotnet user-secrets set \
-  "ConnectionStrings:Clearing" \
-  "Server=localhost,1433;Database=OnePlatformDb;User Id=sa;Password=MyStrongPassword123!;TrustServerCertificate=True;"
-
+{
+  "InstitutionId": "01A1F9A4-80A6-7172-927F-B841E91C7193",
+  "AccountNumber": "123456789",
+  "Currency": "USD"
+}
 ```
 
-## Create the DB
+### Payments
 
-Install Docket Desktop, then create the docker image through:
+| Method | Path | Description |
+|---|---|---|
+| `POST` | `/api/payments` | Submit a payment for clearing |
+| `GET` | `/api/payments/{id}` | Retrieve a payment by ID |
 
-```bash
-docker run \
-  --name oneplatform-sql \
-  -e "ACCEPT_EULA=Y" \
-  -e "MSSQL_SA_PASSWORD=MyStrongPassword123!" \
-  -p 1433:1433 \
-  -d mcr.microsoft.com/mssql/server:2022-latest
+**Submit a payment**
+```http
+POST http://localhost:5221/api/payments
+Content-Type: application/json
 
+{
+  "MessageId": "123",
+  "EndToEndId": "321",
+  "Amount": 500000,
+  "Currency": "USD",
+  "DebtorAccountNumber": "123321",
+  "DebtorName": "Carlo",
+  "DebtorInstitutionId": "01A1F9A4-80A6-7172-927F-B841E91C7193",
+  "CreditorAccountNumber": "456654",
+  "CreditorName": "Laura",
+  "CreditorInstitutionId": "01A1F9A4-8E7D-77D8-9A13-580CC6B90E0F",
+  "PaymentAgents": [
+    {
+      "InstitutionId": "01A1F9A4-80A6-7172-927F-B841E91C7193",
+      "AccountId": "01A1F9A6-9AA0-7ADD-A131-AC6030F25B40",
+      "Role": "DebtorAgent"
+    },
+    {
+      "InstitutionId": "01A1F9A4-8E7D-77D8-9A13-580CC6B90E0F",
+      "AccountId": "01A1F9A6-A88C-729D-AA04-695847AABAB5",
+      "Role": "CreditorAgent"
+    }
+  ],
+  "InitiatedAt": "2026-10-30T14:00:00Z"
+}
 ```
 
-```sh
-# 1. Delete the database
-dotnet ef database drop \
-  --project src/Clearing/OnePlatform.Clearing.Infrastructure \
-  --startup-project . \
-  --force
-
-# 2. Delete the whole Migrations folder (files and snapshot) by hand
-
-# 3. Create one fresh migration
-dotnet ef migrations add Initial \
-  --project src/Clearing/OnePlatform.Clearing.Infrastructure \
-  --startup-project .
-
-# 4. Apply it
-dotnet ef database update \
-  --project src/Clearing/OnePlatform.Clearing.Infrastructure \
-  --startup-project .
-
-```
+The `.http` files in the repository root contain additional sample requests that can be run directly with the VS Code REST Client extension.
 
