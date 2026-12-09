@@ -129,10 +129,9 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
                     b.HasIndex("EndToEndId")
                         .HasDatabaseName("IX_Payments_EndToEndId");
 
-                    b.HasIndex("SenderInstitutionId", "MessageId", "EndToEndId")
+                    b.HasIndex("SenderInstitutionId", "MessageId")
                         .IsUnique()
-                        .HasDatabaseName("UX_Payments_Sender_Message_EndToEnd")
-                        .HasFilter("[EndToEndId] <> 'NOTPROVIDED'");
+                        .HasDatabaseName("UX_Payments_Sender_Message");
 
                     b.ToTable("Payments", (string)null);
                 });

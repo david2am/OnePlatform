@@ -1,4 +1,5 @@
 using OnePlatform.Clearing.Accounts.Domain.Entities;
+using OnePlatform.Clearing.Accounts.Domain.Enums;
 using OnePlatform.Clearing.Accounts.Domain.ValueObjects;
 using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
 using OnePlatform.Clearing.Shared.Domain.ValueObjects;
@@ -9,12 +10,12 @@ public interface IAccountRepository
 {
   Task AddAsync(
     Account account,
-    CancellationToken ct = default
+    CancellationToken ct
   );
 
   Task<Account?> GetByIdAsync(
     AccountId Id,
-    CancellationToken ct = default
+    CancellationToken ct
   );
 
   Task<bool> ExistsAsync(
@@ -25,6 +26,12 @@ public interface IAccountRepository
 
   Task<IReadOnlyList<Account>> GetByInstitutionIdAsync(
     InstitutionId institutionId,
-    CancellationToken ct = default
+    CancellationToken ct
   );
+
+  Task<AccountStatus?> GetStatusAsync(
+    InstitutionId institutionId,
+    Currency currency,
+    CancellationToken ct
+);
 }

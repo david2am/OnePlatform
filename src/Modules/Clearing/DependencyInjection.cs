@@ -7,6 +7,7 @@ using OnePlatform.Clearing.Infrastructure.Persistence;
 using OnePlatform.Clearing.Institutions.Application;
 using OnePlatform.Clearing.Institutions.Infrastructure.Persistence.SqlServer;
 using OnePlatform.Clearing.Payments.Application;
+using OnePlatform.Clearing.Payments.Application.Validation;
 using OnePlatform.Clearing.Payments.Infrastructure.Persistence.SqlServer;
 using OnePlatform.Clearing.Shared.Application.Abstractions;
 using OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer;
@@ -34,7 +35,12 @@ public static class DependencyInjection
     services.AddScoped<IAccountRepository, AccountRepository>();
     services.AddScoped<IInstitutionRepository, InstitutionRepository>();
     services.AddScoped<IPaymentRepository, PaymentRepository>();
+
     services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+    services.AddScoped<IPaymentCheck, DuplicateCheck>();
+    services.AddScoped<IPaymentCheck, MembershipCheck>();
+    services.AddScoped<IPaymentCheck, AccountCheck>();
 
     return services;
   }

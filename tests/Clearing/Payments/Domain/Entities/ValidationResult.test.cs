@@ -10,8 +10,8 @@ public sealed class ValidationResultTests
     private static readonly DateTimeOffset Now =
         new(2026, 11, 30, 12, 0, 0, TimeSpan.Zero);
 
-    private static readonly ValidationCheckType ValidCheckType =
-        Enum.GetValues<ValidationCheckType>()[0];
+    private static readonly ValidationCheck ValidCheckType =
+        Enum.GetValues<ValidationCheck>()[0];
 
     [Fact]
     public void Create_WithValidArguments_ShouldReturnSuccess()
@@ -84,7 +84,7 @@ public sealed class ValidationResultTests
     public void Create_WithInvalidCheckType_ShouldReturnInvalidCheckTypeError()
     {
         // Arrange
-        var invalidCheckType = (ValidationCheckType)999;
+        var invalidCheckType = (ValidationCheck)999;
 
         // Act
         var result = ValidationResult.Create(

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
 using OnePlatform.Clearing.Payments.Application;
 using OnePlatform.Clearing.Payments.Domain.Entities;
 using OnePlatform.Clearing.Payments.Domain.ValueObjects;
@@ -29,4 +30,15 @@ internal class PaymentRepository : IPaymentRepository
         .Include(p => p.StatusEvents)
         .FirstOrDefaultAsync(p => p.Id == id, ct);
         // TODO: add this validation later: && p.InstitutionId == callerInstitutionId
+
+  public async Task<bool> ExistsAsync(
+    InstitutionId institutionId,
+    MessageId messageId,
+    CancellationToken ct
+  ) => await _context.Payments
+      .AnyAsync(
+            p => p.SenderInstitutionId == institutionId
+                && p.MessageId == messageId,
+            ct
+        );
 }

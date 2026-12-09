@@ -18,13 +18,12 @@ public sealed class Payment : AggregateRoot<PaymentId>
     TimeSpan.FromSeconds(60);
 
   // Immutable: neither the reference nor the elements can be changed.
-  private static readonly FrozenSet<ValidationCheckType> RequiredChecks =
+  private static readonly FrozenSet<ValidationCheck> RequiredChecks =
     new[]
     {
-      ValidationCheckType.Schema,
-      ValidationCheckType.Sanctions,
-      ValidationCheckType.Duplicate,
-      ValidationCheckType.Membership
+      ValidationCheck.Duplicate,
+      ValidationCheck.Membership,
+      ValidationCheck.Account
     }.ToFrozenSet();
 
   // ISO 20022 identifiers.
@@ -302,7 +301,7 @@ public sealed class Payment : AggregateRoot<PaymentId>
   #region Validation lifecycle
 
   public Result RecordValidationResult(
-    ValidationCheckType checkType,
+    ValidationCheck checkType,
     ValidationOutcome outcome,
     DateTimeOffset checkedAt)
   {
@@ -395,7 +394,7 @@ public sealed class Payment : AggregateRoot<PaymentId>
     return Result.Success();
   }
 
-  private Result Reject(ValidationCheckType[] failedChecks, DateTimeOffset at)
+  private Result Reject(ValidationCheck[] failedChecks, DateTimeOffset at)
   {
     var reason = RejectionReason.FromFailedChecks(failedChecks);
 
@@ -458,8 +457,9 @@ public sealed class Payment : AggregateRoot<PaymentId>
     return Result.Success();
   }
 
-  #endregion
 }
+
+#endregion
 
 
 public static class PaymentErrors

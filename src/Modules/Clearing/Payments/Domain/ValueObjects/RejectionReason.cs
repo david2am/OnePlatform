@@ -6,12 +6,12 @@ namespace OnePlatform.Clearing.Payments.Domain.ValueObjects;
 
 public sealed record RejectionReason(
   string Code,
-  IReadOnlyList<ValidationCheckType> FailedChecks)
+  IReadOnlyList<ValidationCheck> FailedChecks)
 {
   public const string ValidationFailedCode = "VALIDATION_FAILED";
 
   public static RejectionReason FromFailedChecks(
-    IEnumerable<ValidationCheckType> failedChecks) =>
+    IEnumerable<ValidationCheck> failedChecks) =>
     new(ValidationFailedCode, failedChecks.Distinct().ToArray());
 
   // Stable, machine-readable text stored in the status event details.

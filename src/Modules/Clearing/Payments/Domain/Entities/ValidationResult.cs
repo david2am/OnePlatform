@@ -8,7 +8,7 @@ namespace OnePlatform.Clearing.Payments.Domain.Entities;
 public sealed class ValidationResult : Entity<Guid>
 {
   public PaymentId PaymentId { get; }
-  public ValidationCheckType CheckType { get; }
+  public ValidationCheck CheckType { get; }
   public ValidationOutcome Outcome { get; }
   public DateTimeOffset CheckedAt { get; }
   private static readonly TimeSpan AllowedClockSkew =
@@ -23,7 +23,7 @@ public sealed class ValidationResult : Entity<Guid>
   private ValidationResult(
     Guid id,
     PaymentId paymentId,
-    ValidationCheckType checkType,
+    ValidationCheck checkType,
     ValidationOutcome outcome,
     DateTimeOffset checkedAt
   ) : base(id)
@@ -36,7 +36,7 @@ public sealed class ValidationResult : Entity<Guid>
 
   public static Result<ValidationResult> Create(
     PaymentId paymentId,
-    ValidationCheckType checkType,
+    ValidationCheck checkType,
     ValidationOutcome outcome,
     DateTimeOffset checkedAt)
   {

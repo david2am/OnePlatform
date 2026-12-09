@@ -17,12 +17,11 @@ internal static class PaymentFixtures
   public const ValidationOutcome Pass = ValidationOutcome.Pass;
   public const ValidationOutcome Fail = ValidationOutcome.Fail;
 
-  public static readonly ValidationCheckType[] AllRequired =
+  public static readonly ValidationCheck[] AllRequired =
   [
-    ValidationCheckType.Schema,
-    ValidationCheckType.Sanctions,
-    ValidationCheckType.Duplicate,
-    ValidationCheckType.Membership
+    ValidationCheck.Duplicate,
+    ValidationCheck.Membership,
+    ValidationCheck.Account
   ];
 
   public static PaymentParty Party(InstitutionId institutionId) =>
@@ -75,7 +74,7 @@ internal static class PaymentFixtures
   public static void RecordAll(
     Payment payment,
     DateTimeOffset at,
-    params ValidationCheckType[] failing)
+    params ValidationCheck[] failing)
   {
     foreach (var check in AllRequired)
     {
@@ -316,7 +315,7 @@ public class PaymentRecordValidationTests
     var payment = PaymentFixtures.NewPayment();
 
     var result = payment.RecordValidationResult(
-      ValidationCheckType.Schema, PaymentFixtures.Pass, Now);
+      ValidationCheck.Account, PaymentFixtures.Pass, Now);
 
     Assert.True(result.IsSuccess);
     Assert.Single(payment.ValidationResults);
@@ -329,7 +328,7 @@ public class PaymentRecordValidationTests
     var payment = PaymentFixtures.NewPayment();
 
     var result = payment.RecordValidationResult(
-      (ValidationCheckType)999, PaymentFixtures.Pass, Now);
+      (ValidationCheck)999, PaymentFixtures.Pass, Now);
 
     Assert.Equal(PaymentErrors.InvalidCheckType, result.Error);
   }
@@ -338,9 +337,9 @@ public class PaymentRecordValidationTests
   public void Record_CheckThatIsNotRequired_Fails()
   {
     // Only meaningful if your enum has a value outside the four required.
-    var optional = Enum.GetValues<ValidationCheckType>()
+    var optional = Enum.GetValues<ValidationCheck>()
       .Except(PaymentFixtures.AllRequired)
-      .Cast<ValidationCheckType?>()
+      .Cast<ValidationCheck?>()
       .FirstOrDefault();
 
     if (optional is null)
@@ -361,7 +360,7 @@ public class PaymentRecordValidationTests
     var payment = PaymentFixtures.NewPayment();
 
     var result = payment.RecordValidationResult(
-      ValidationCheckType.Schema, (ValidationOutcome)999, Now);
+      ValidationCheck.Account, (ValidationOutcome)999, Now);
 
     Assert.Equal(PaymentErrors.InvalidOutcome, result.Error);
   }
@@ -371,10 +370,10 @@ public class PaymentRecordValidationTests
   {
     var payment = PaymentFixtures.NewPayment();
     payment.RecordValidationResult(
-      ValidationCheckType.Schema, PaymentFixtures.Pass, Now);
+      ValidationCheck.Account, PaymentFixtures.Pass, Now);
 
     var second = payment.RecordValidationResult(
-      ValidationCheckType.Schema, PaymentFixtures.Pass, Now);
+      ValidationCheck.Account, PaymentFixtures.Pass, Now);
 
     Assert.Equal(PaymentErrors.CheckAlreadyRecorded, second.Error);
     Assert.Single(payment.ValidationResults);
@@ -386,7 +385,7 @@ public class PaymentRecordValidationTests
     var payment = PaymentFixtures.NewPayment();
 
     var result = payment.RecordValidationResult(
-      ValidationCheckType.Schema,
+      ValidationCheck.Account,
       PaymentFixtures.Pass,
       Now - TimeSpan.FromSeconds(1));
 
@@ -400,7 +399,7 @@ public class PaymentRecordValidationTests
     var payment = PaymentFixtures.NewPayment();
 
     var result = payment.RecordValidationResult(
-      ValidationCheckType.Schema, PaymentFixtures.Pass, Now);
+      ValidationCheck.Account, PaymentFixtures.Pass, Now);
 
     Assert.True(result.IsSuccess);
   }
@@ -412,9 +411,9 @@ public class PaymentRecordValidationTests
 
     // A later check is recorded first, then an earlier one.
     var late = payment.RecordValidationResult(
-      ValidationCheckType.Sanctions, PaymentFixtures.Pass, Now.AddSeconds(10));
+      ValidationCheck.Account, PaymentFixtures.Pass, Now.AddSeconds(10));
     var early = payment.RecordValidationResult(
-      ValidationCheckType.Schema, PaymentFixtures.Pass, Now.AddSeconds(1));
+      ValidationCheck.Duplicate, PaymentFixtures.Pass, Now.AddSeconds(1));
 
     Assert.True(late.IsSuccess);
     Assert.True(early.IsSuccess);
@@ -428,7 +427,7 @@ public class PaymentRecordValidationTests
     payment.CompleteValidation(Now);
 
     var result = payment.RecordValidationResult(
-      ValidationCheckType.Schema, PaymentFixtures.Pass, Now);
+      ValidationCheck.Account, PaymentFixtures.Pass, Now);
 
     Assert.Equal(PaymentErrors.NotPending, result.Error);
   }
@@ -446,7 +445,7 @@ public class PaymentCompleteValidationTests
   {
     var payment = PaymentFixtures.NewPayment();
     payment.RecordValidationResult(
-      ValidationCheckType.Schema, PaymentFixtures.Pass, Now);
+      ValidationCheck.Account, PaymentFixtures.Pass, Now);
 
     var result = payment.CompleteValidation(Now);
 
@@ -472,7 +471,7 @@ public class PaymentCompleteValidationTests
   public void Complete_WhenOneCheckFails_RejectsPayment()
   {
     var payment = PaymentFixtures.NewPayment();
-    PaymentFixtures.RecordAll(payment, Now, ValidationCheckType.Sanctions);
+    PaymentFixtures.RecordAll(payment, Now, ValidationCheck.Duplicate);
 
     var result = payment.CompleteValidation(Now);
 
@@ -486,15 +485,15 @@ public class PaymentCompleteValidationTests
   {
     var payment = PaymentFixtures.NewPayment();
     PaymentFixtures.RecordAll(
-      payment, Now, ValidationCheckType.Sanctions, ValidationCheckType.Duplicate);
+      payment, Now, ValidationCheck.Account, ValidationCheck.Duplicate);
 
     payment.CompleteValidation(Now);
 
     var failedEvent = Assert.Single(
       payment.GetDomainEvents().OfType<PaymentValidationFailedDomainEvent>());
     Assert.Equal(2, failedEvent.FailedChecks.Count());
-    Assert.Contains(ValidationCheckType.Sanctions, failedEvent.FailedChecks);
-    Assert.Contains(ValidationCheckType.Duplicate, failedEvent.FailedChecks);
+    Assert.Contains(ValidationCheck.Account, failedEvent.FailedChecks);
+    Assert.Contains(ValidationCheck.Duplicate, failedEvent.FailedChecks);
   }
 
   [Fact]
@@ -502,13 +501,13 @@ public class PaymentCompleteValidationTests
   {
     var payment = PaymentFixtures.NewPayment();
     PaymentFixtures.RecordAll(
-      payment, Now, ValidationCheckType.Sanctions, ValidationCheckType.Duplicate);
+      payment, Now, ValidationCheck.Account, ValidationCheck.Duplicate);
 
     payment.CompleteValidation(Now);
 
     var details = payment.StatusEvents.Last().Details;
     Assert.StartsWith("VALIDATION_FAILED:", details);
-    Assert.Contains("Sanctions", details);
+    Assert.Contains("Account", details);
     Assert.Contains("Duplicate", details);
   }
 
@@ -561,8 +560,8 @@ public class RejectionReasonTests
   {
     var reason = RejectionReason.FromFailedChecks(
     [
-      ValidationCheckType.Sanctions,
-      ValidationCheckType.Sanctions
+      ValidationCheck.Membership,
+      ValidationCheck.Membership
     ]);
 
     Assert.Single(reason.FailedChecks);
@@ -571,8 +570,8 @@ public class RejectionReasonTests
   [Fact]
   public void ToDetails_StartsWithStableCodeFollowedByChecks()
   {
-    var reason = RejectionReason.FromFailedChecks([ValidationCheckType.Sanctions]);
+    var reason = RejectionReason.FromFailedChecks([ValidationCheck.Membership]);
 
-    Assert.Equal("VALIDATION_FAILED: Sanctions", reason.ToDetails());
+    Assert.Equal("VALIDATION_FAILED: Membership", reason.ToDetails());
   }
 }
