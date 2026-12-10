@@ -24,7 +24,7 @@ public class AggregateRootTests
     {
         // Arrange
         var aggregate = new TestAggregate(Guid.NewGuid());
-        var domainEvent = new TestDomainEvent();
+        var domainEvent = new TestDomainEvent(DateTimeOffset.Now);
 
         // Act
         aggregate.Raise(domainEvent);
@@ -42,8 +42,8 @@ public class AggregateRootTests
         // Arrange
         var aggregate = new TestAggregate(Guid.NewGuid());
 
-        var firstEvent = new TestDomainEvent();
-        var secondEvent = new TestDomainEvent();
+        var firstEvent = new TestDomainEvent(DateTimeOffset.Now);
+        var secondEvent = new TestDomainEvent(DateTimeOffset.Now);
 
         // Act
         aggregate.Raise(firstEvent);
@@ -64,14 +64,14 @@ public class AggregateRootTests
     {
         // Arrange
         var aggregate = new TestAggregate(Guid.NewGuid());
-        var firstEvent = new TestDomainEvent();
+        var firstEvent = new TestDomainEvent(DateTimeOffset.Now);
 
         aggregate.Raise(firstEvent);
 
         var events = aggregate.GetDomainEvents();
 
         // Act
-        aggregate.Raise(new TestDomainEvent());
+        aggregate.Raise(new TestDomainEvent(DateTimeOffset.Now));
 
         // Assert
         Assert.Single(events);
@@ -84,8 +84,8 @@ public class AggregateRootTests
         // Arrange
         var aggregate = new TestAggregate(Guid.NewGuid());
 
-        aggregate.Raise(new TestDomainEvent());
-        aggregate.Raise(new TestDomainEvent());
+        aggregate.Raise(new TestDomainEvent(DateTimeOffset.Now));
+        aggregate.Raise(new TestDomainEvent(DateTimeOffset.Now));
 
         // Act
         aggregate.ClearDomainEvents();
@@ -100,10 +100,10 @@ public class AggregateRootTests
         // Arrange
         var aggregate = new TestAggregate(Guid.NewGuid());
 
-        aggregate.Raise(new TestDomainEvent());
+        aggregate.Raise(new TestDomainEvent(DateTimeOffset.Now));
         aggregate.ClearDomainEvents();
 
-        var newEvent = new TestDomainEvent();
+        var newEvent = new TestDomainEvent(DateTimeOffset.Now);
 
         // Act
         aggregate.Raise(newEvent);
@@ -120,7 +120,7 @@ public class AggregateRootTests
     {
         // Arrange
         var aggregate = new TestAggregate(Guid.NewGuid());
-        aggregate.Raise(new TestDomainEvent());
+        aggregate.Raise(new TestDomainEvent(DateTimeOffset.Now));
 
         var events = aggregate.GetDomainEvents();
 
@@ -138,5 +138,7 @@ public class AggregateRootTests
             => RaiseDomainEvent(domainEvent);
     }
 
-    private sealed record TestDomainEvent : IDomainEvent;
+    private sealed record TestDomainEvent(
+        DateTimeOffset OccurredAt
+    ) : DomainEvent(OccurredAt);
 }

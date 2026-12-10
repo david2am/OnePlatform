@@ -389,7 +389,8 @@ public sealed class Payment : AggregateRoot<PaymentId>
     if (transition.IsFailure)
       return transition;
 
-    RaiseDomainEvent(new PaymentValidationCompletedDomainEvent(Id, at));
+    RaiseDomainEvent(
+      new PaymentApprovedDomainEvent(Id, at));
 
     return Result.Success();
   }
@@ -409,7 +410,7 @@ public sealed class Payment : AggregateRoot<PaymentId>
       return transition;
 
     RaiseDomainEvent(
-      new PaymentValidationFailedDomainEvent(Id, failedChecks, at)
+      new PaymentRejectedDomainEvent(Id, failedChecks, at)
     );
 
     return Result.Success();

@@ -1,4 +1,5 @@
 
+using OnePlatform.Clearing.Institutions.Domain.Events;
 using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
 using OnePlatform.Clearing.Shared.Domain.Entities;
 using OnePlatform.Clearing.Shared.Domain.Exceptions;
@@ -49,6 +50,10 @@ public sealed class Institution : AggregateRoot<InstitutionId>
         routingNumber
       );
 
+    institution.RaiseDomainEvent(
+      new InstitutionRegisteredDomainEvent(institution.Id, now)
+    );
+
     if (isMember)
     {
         var enrollmentResult = institution.EnrollAsMember(now);
@@ -69,6 +74,10 @@ public sealed class Institution : AggregateRoot<InstitutionId>
 
     IsMember = true;
     MembershipSince = now.ToUniversalTime();
+
+    RaiseDomainEvent(
+      new InstitutionEnrolledAsMemberDomainEvent(Id, now)
+    );
 
     return Result.Success();
   }

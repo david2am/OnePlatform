@@ -10,4 +10,4 @@ public sealed record AccountStatusChangedDomainEvent(
     AccountStatus NewStatus,
     string? Reason,
     DateTimeOffset OccurredAt
-) : IDomainEvent;
+) : DomainEvent(OccurredAt);

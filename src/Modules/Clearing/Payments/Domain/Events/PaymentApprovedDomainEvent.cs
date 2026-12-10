@@ -1,11 +1,9 @@
-using OnePlatform.Clearing.Payments.Domain.Enums;
 using OnePlatform.Clearing.Payments.Domain.ValueObjects;
 using OnePlatform.Clearing.Shared.Domain.DomainEvents;
 
 namespace OnePlatform.Clearing.Payments.Domain.Events;
 
-public sealed record PaymentValidationFailedDomainEvent(
+public sealed record PaymentApprovedDomainEvent(
   PaymentId PaymentId,
-  IReadOnlyCollection<ValidationCheck> FailedChecks,
   DateTimeOffset OccurredAt
-) : IDomainEvent;
+) : DomainEvent(OccurredAt);

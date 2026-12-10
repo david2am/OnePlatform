@@ -9,4 +9,4 @@ public sealed record PaymentRecordedValidationDomainEvent(
   ValidationCheck CheckType,
   ValidationOutcome Outcome,
   DateTimeOffset OccurredAt
-) : IDomainEvent;
+) : DomainEvent(OccurredAt);

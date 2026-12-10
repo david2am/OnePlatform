@@ -10,4 +10,4 @@ public sealed record PaymentReceivedDomainEvent(
   DateTimeOffset OccurredAt,
   DateTimeOffset ReceivedAt,
   string? Details
-) : IDomainEvent;
+) : DomainEvent(OccurredAt);

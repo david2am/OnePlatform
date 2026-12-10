@@ -464,7 +464,7 @@ public class PaymentCompleteValidationTests
     Assert.True(result.IsSuccess);
     Assert.Equal(PaymentStatus.Validated, payment.Status);
     Assert.Equal(PaymentEventType.Validated, payment.StatusEvents.Last().EventType);
-    Assert.Single(payment.GetDomainEvents().OfType<PaymentValidationCompletedDomainEvent>());
+    Assert.Single(payment.GetDomainEvents().OfType<PaymentApprovedDomainEvent>());
   }
 
   [Fact]
@@ -490,7 +490,7 @@ public class PaymentCompleteValidationTests
     payment.CompleteValidation(Now);
 
     var failedEvent = Assert.Single(
-      payment.GetDomainEvents().OfType<PaymentValidationFailedDomainEvent>());
+      payment.GetDomainEvents().OfType<PaymentRejectedDomainEvent>());
     Assert.Equal(2, failedEvent.FailedChecks.Count());
     Assert.Contains(ValidationCheck.Account, failedEvent.FailedChecks);
     Assert.Contains(ValidationCheck.Duplicate, failedEvent.FailedChecks);

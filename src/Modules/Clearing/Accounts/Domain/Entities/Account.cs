@@ -53,14 +53,18 @@ public sealed class Account : AggregateRoot<AccountId>
       return Result.Failure<Account>(
           AccountErrors.OpenedAtRequired);
 
-    return Result.Success(
-      new Account(
+    var account = new Account(
         AccountId.New(),
         institutionId,
         currency,
         openedAt
-      )
+      );
+    account.RaiseDomainEvent(
+      new AccountOpenedDomainEvent(
+        account.Id,
+        DateTimeOffset.UtcNow)
     );
+    return Result.Success(account);
   }
 
   public Result Freeze(string? reason) =>
