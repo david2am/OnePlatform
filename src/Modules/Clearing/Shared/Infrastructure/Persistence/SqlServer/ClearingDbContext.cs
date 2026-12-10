@@ -12,6 +12,7 @@ using OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Converter
 using OnePlatform.Clearing.Accounts.Infrastructure.Persistence.SqlServer.Configurations;
 using OnePlatform.Clearing.Institutions.Infrastructure.Persistence.SqlServer.Configurations;
 using OnePlatform.Clearing.Payments.Infrastructure.Persistence.SqlServer.Configurations;
+using OnePlatform.Clearing.Shared.Infrastructure.Messaging;
 
 namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer;
 
@@ -26,6 +27,7 @@ public class ClearingDbContext : DbContext
   public DbSet<Institution> Institutions => Set<Institution>();
   public DbSet<Account> Accounts => Set<Account>();
   public DbSet<PaymentAgent> PaymentAgents => Set<PaymentAgent>();
+  public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
   protected override void OnModelCreating(ModelBuilder modelBuilder)
   {
@@ -39,6 +41,9 @@ public class ClearingDbContext : DbContext
 
     modelBuilder.ApplyConfigurationsFromAssembly(
         typeof(PaymentConfiguration).Assembly);
+    
+    modelBuilder.ApplyConfigurationsFromAssembly(
+        typeof(OutboxMessageConfiguration).Assembly);
   }
 
   protected override void ConfigureConventions(

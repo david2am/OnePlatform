@@ -11,6 +11,7 @@ using OnePlatform.Clearing.Payments.Application.Validation;
 using OnePlatform.Clearing.Payments.Infrastructure.Persistence.SqlServer;
 using OnePlatform.Clearing.Shared.Application.Abstractions;
 using OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer;
+using OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Interceptors;
 
 namespace OnePlatform.Clearing;
 
@@ -26,12 +27,13 @@ public static class DependencyInjection
       ?? throw new InvalidOperationException("Connection string 'Clearing' was not found.");
 
     services.AddDbContext<ClearingDbContext>
-      (options =>
+      ((sp, options) =>
           options.UseSqlServer(connectionString)
+                 .AddInterceptors(sp.GetRequiredService<ConvertDomainEventsToOutboxMessagesInterceptor>())
       );
 
+    services.AddSingleton<ConvertDomainEventsToOutboxMessagesInterceptor>();
     services.AddSingleton<TimeProvider>(TimeProvider.System);
-
     services.AddScoped<IAccountRepository, AccountRepository>();
     services.AddScoped<IInstitutionRepository, InstitutionRepository>();
     services.AddScoped<IPaymentRepository, PaymentRepository>();
