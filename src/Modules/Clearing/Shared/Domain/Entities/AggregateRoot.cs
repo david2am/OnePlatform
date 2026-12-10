@@ -2,7 +2,8 @@ using OnePlatform.Clearing.Shared.Domain.DomainEvents;
 
 namespace OnePlatform.Clearing.Shared.Domain.Entities;
 
-public abstract class AggregateRoot<TId> : Entity<TId> where TId : notnull
+public abstract class AggregateRoot<TId>
+  : Entity<TId>, IHasDomainEvents where TId : notnull
 {
   private readonly List<IDomainEvent> _domainEvents = new();
   protected AggregateRoot(TId id) : base(id)

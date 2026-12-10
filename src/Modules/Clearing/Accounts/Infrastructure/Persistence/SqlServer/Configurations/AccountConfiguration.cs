@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using OnePlatform.Clearing.Accounts.Domain.Entities;
-using OnePlatform.Clearing.Accounts.Domain.ValueObjects;
 using OnePlatform.Clearing.Institutions.Domain.Entities;
 
 namespace OnePlatform.Clearing.Accounts.Infrastructure.Persistence.SqlServer.Configurations;

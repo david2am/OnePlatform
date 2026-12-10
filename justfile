@@ -28,6 +28,10 @@ build:
 test:
     dotnet test
 
+# Faster gate for pre-push: no build duplication
+test-ci:
+    dotnet test --no-build --nologo
+
 clean:
     dotnet clean
 
