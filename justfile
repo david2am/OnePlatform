@@ -25,10 +25,35 @@ default:
 build:
     dotnet build
 
-test:
-    dotnet test
+stamp_file := ".dotnet-restore.stamp"
 
-# Faster gate for pre-push: no build duplication
+# Run dotnet test (with restore) if dependencies changed, or --no-restore otherwise
+test:
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    needs_restore=0
+    if [ ! -f "{{stamp_file}}" ]; then
+        needs_restore=1
+    else
+        while IFS= read -r -d '' file; do
+            if [ "$file" -nt "{{stamp_file}}" ]; then
+                needs_restore=1
+                break
+            fi
+        done < <(find . -maxdepth 4 \( -name "*.csproj" -o -name "packages.lock.json" \) -not -path "*/bin/*" -not -path "*/obj/*" -print0)
+    fi
+
+    if [ "$needs_restore" -eq 1 ]; then
+        echo "Dependency changes detected; running dotnet test (with restore)..."
+        dotnet test
+        touch "{{stamp_file}}"
+    else
+        echo "No dependency changes; running dotnet test --no-restore..."
+        dotnet test --no-restore
+    fi
+
+# no build duplication, useful when a build step has been run in the pipeline
 test-ci:
     dotnet test --no-build --nologo
 
