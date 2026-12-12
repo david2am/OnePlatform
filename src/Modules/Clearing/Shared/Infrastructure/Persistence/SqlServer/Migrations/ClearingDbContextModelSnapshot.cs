@@ -220,11 +220,16 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
                     b.ToTable("ValidationResults", (string)null);
                 });
 
-            modelBuilder.Entity("OnePlatform.Clearing.Shared.Infrastructure.Messaging.OutboxMessage", b =>
+            modelBuilder.Entity("OnePlatform.Clearing.Shared.Infrastructure.Messaging.Outbox.OutboxMessage", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Attempts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
 
                     b.Property<string>("Content")
                         .IsRequired()
@@ -241,7 +246,7 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
-                    b.ComplexProperty(typeof(Dictionary<string, object>), "Error", "OnePlatform.Clearing.Shared.Infrastructure.Messaging.OutboxMessage.Error#Error", b1 =>
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Error", "OnePlatform.Clearing.Shared.Infrastructure.Messaging.Outbox.OutboxMessage.Error#Error", b1 =>
                         {
                             b1.Property<string>("Code")
                                 .IsRequired()

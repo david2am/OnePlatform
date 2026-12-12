@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using OnePlatform.Clearing.Shared.Infrastructure.Messaging;
+using OnePlatform.Clearing.Shared.Infrastructure.Messaging.Outbox;
 
 internal sealed class OutboxMessageConfiguration : IEntityTypeConfiguration<OutboxMessage>
 {
@@ -19,6 +19,10 @@ internal sealed class OutboxMessageConfiguration : IEntityTypeConfiguration<Outb
 
     builder.HasIndex(x => x.OccurredOnUtc)
       .HasFilter("[ProcessedOnUtc] IS NULL");
+
+    builder.Property(x => x.Attempts)
+        .IsRequired()
+        .HasDefaultValue(0);
 
     builder.ComplexProperty(x => x.Error, error =>
     {

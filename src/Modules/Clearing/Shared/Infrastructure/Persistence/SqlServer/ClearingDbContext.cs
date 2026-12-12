@@ -12,7 +12,7 @@ using OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Converter
 using OnePlatform.Clearing.Accounts.Infrastructure.Persistence.SqlServer.Configurations;
 using OnePlatform.Clearing.Institutions.Infrastructure.Persistence.SqlServer.Configurations;
 using OnePlatform.Clearing.Payments.Infrastructure.Persistence.SqlServer.Configurations;
-using OnePlatform.Clearing.Shared.Infrastructure.Messaging;
+using OnePlatform.Clearing.Shared.Infrastructure.Messaging.Outbox;
 
 namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer;
 
