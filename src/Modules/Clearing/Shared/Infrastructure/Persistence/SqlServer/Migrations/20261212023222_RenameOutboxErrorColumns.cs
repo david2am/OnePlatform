@@ -6,11 +6,14 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migrations
 {
     /// <inheritdoc />
-    public partial class UpdatePaymentConfig : Migration
+    public partial class RenameOutboxErrorColumns : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.EnsureSchema(
+                name: "clearing");
+
             migrationBuilder.CreateTable(
                 name: "Institutions",
                 columns: table => new
@@ -25,6 +28,26 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
                 {
                     table.PrimaryKey("PK_Institutions", x => x.Id);
                     table.CheckConstraint("CK_Institutions_Membership", "[IsMember] = 0 OR [MembershipSince] IS NOT NULL");
+                });
+
+            migrationBuilder.CreateTable(
+                name: "outbox_messages",
+                schema: "clearing",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    Type = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
+                    Content = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    OccurredOnUtc = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false),
+                    ProcessedOnUtc = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: true),
+                    Attempts = table.Column<int>(type: "int", nullable: false, defaultValue: 0),
+                    ErrorCode = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    ErrorMessage = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
+                    ErrorType = table.Column<string>(type: "nvarchar(30)", maxLength: 30, nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_outbox_messages", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -156,6 +179,13 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_outbox_messages_OccurredOnUtc",
+                schema: "clearing",
+                table: "outbox_messages",
+                column: "OccurredOnUtc",
+                filter: "[ProcessedOnUtc] IS NULL");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_PaymentAgents_InstitutionId",
                 table: "PaymentAgents",
                 column: "InstitutionId");
@@ -172,11 +202,10 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
                 column: "EndToEndId");
 
             migrationBuilder.CreateIndex(
-                name: "UX_Payments_Sender_Message_EndToEnd",
+                name: "UX_Payments_Sender_Message",
                 table: "Payments",
-                columns: new[] { "SenderInstitutionId", "MessageId", "EndToEndId" },
-                unique: true,
-                filter: "[EndToEndId] <> 'NOTPROVIDED'");
+                columns: new[] { "SenderInstitutionId", "MessageId" },
+                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_StatusEvents_PaymentId_OccurredAt",
@@ -194,6 +223,10 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
         {
             migrationBuilder.DropTable(
                 name: "Accounts");
+
+            migrationBuilder.DropTable(
+                name: "outbox_messages",
+                schema: "clearing");
 
             migrationBuilder.DropTable(
                 name: "PaymentAgents");
