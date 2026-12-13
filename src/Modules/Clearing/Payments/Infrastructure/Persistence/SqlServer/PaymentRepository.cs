@@ -3,7 +3,7 @@ using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
 using OnePlatform.Clearing.Payments.Application;
 using OnePlatform.Clearing.Payments.Domain.Entities;
 using OnePlatform.Clearing.Payments.Domain.ValueObjects;
-using OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer;
+using OnePlatform.Clearing.Infrastructure.Persistence.SqlServer;
 
 namespace OnePlatform.Clearing.Payments.Infrastructure.Persistence.SqlServer;
 

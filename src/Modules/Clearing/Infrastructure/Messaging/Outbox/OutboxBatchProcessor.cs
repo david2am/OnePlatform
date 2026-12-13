@@ -5,9 +5,9 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OnePlatform.Clearing.Shared.Domain.DomainEvents;
 using OnePlatform.Clearing.Shared.Domain.Exceptions;
-using OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer;
+using OnePlatform.Clearing.Infrastructure.Persistence.SqlServer;
 
-namespace OnePlatform.Clearing.Shared.Infrastructure.Messaging.Outbox;
+namespace OnePlatform.Clearing.Infrastructure.Messaging.Outbox;
 
 internal sealed class OutboxBatchProcessor(
   ClearingDbContext _context,

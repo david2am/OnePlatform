@@ -10,9 +10,9 @@ using OnePlatform.Clearing.Payments.Application;
 using OnePlatform.Clearing.Payments.Application.Validation;
 using OnePlatform.Clearing.Payments.Infrastructure.Persistence.SqlServer;
 using OnePlatform.Clearing.Shared.Application.Abstractions;
-using OnePlatform.Clearing.Shared.Infrastructure.Messaging.Outbox;
-using OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer;
-using OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Interceptors;
+using OnePlatform.Clearing.Infrastructure.Messaging.Outbox;
+using OnePlatform.Clearing.Infrastructure.Persistence.SqlServer;
+using OnePlatform.Clearing.Infrastructure.Persistence.SqlServer.Interceptors;
 using Quartz;
 
 namespace OnePlatform.Clearing;

@@ -5,7 +5,7 @@ using OnePlatform.Clearing.Accounts.Domain.Enums;
 using OnePlatform.Clearing.Accounts.Domain.ValueObjects;
 using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
 using OnePlatform.Clearing.Shared.Domain.ValueObjects;
-using OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer;
+using OnePlatform.Clearing.Infrastructure.Persistence.SqlServer;
 
 namespace OnePlatform.Clearing.Accounts.Infrastructure.Persistence.SqlServer;
 

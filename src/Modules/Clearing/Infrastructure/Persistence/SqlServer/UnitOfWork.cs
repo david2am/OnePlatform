@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using OnePlatform.Clearing.Shared.Application.Abstractions;
 using OnePlatform.Clearing.Infrastructure.Persistence.SqlServer;
-using OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer;
 
 namespace OnePlatform.Clearing.Infrastructure.Persistence;
 

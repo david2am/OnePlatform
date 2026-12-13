@@ -1,9 +1,9 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using OnePlatform.Clearing.Shared.Domain.Entities;
-using OnePlatform.Clearing.Shared.Infrastructure.Messaging.Outbox;
+using OnePlatform.Clearing.Infrastructure.Messaging.Outbox;
 
-namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Interceptors;
+namespace OnePlatform.Clearing.Infrastructure.Persistence.SqlServer.Interceptors;
 
 public sealed class ConvertDomainEventsToOutboxMessagesInterceptor
  : SaveChangesInterceptor

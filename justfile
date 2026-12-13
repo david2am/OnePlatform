@@ -12,7 +12,7 @@ db_password  := "MyStrongPassword123!"
 
 connection_string := "Server=localhost,1433;Database=OnePlatformDb;User Id=sa;Password=MyStrongPassword123!;TrustServerCertificate=True;"
 
-migration_dir := "Shared/Infrastructure/Persistence/SqlServer/Migrations"
+migration_dir := "Infrastructure/Persistence/SqlServer/Migrations"
 db_context    := "ClearingDbContext"
 
 # ============================================================

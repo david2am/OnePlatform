@@ -1,6 +1,6 @@
 using OnePlatform.Clearing.Shared.Domain.Exceptions;
 
-namespace OnePlatform.Clearing.Shared.Infrastructure.Messaging.Outbox;
+namespace OnePlatform.Clearing.Infrastructure.Messaging.Outbox;
 
 public sealed class OutboxMessage
 {

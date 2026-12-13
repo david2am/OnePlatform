@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using OnePlatform.Clearing.Shared.Domain.Entities;
-using OnePlatform.Clearing.Shared.Infrastructure.Serialization;
+using OnePlatform.Clearing.Infrastructure.Serialization;
 
 public sealed class GuidIdJsonConverterFactory : JsonConverterFactory
 {

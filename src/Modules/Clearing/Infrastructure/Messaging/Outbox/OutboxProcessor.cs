@@ -1,6 +1,6 @@
 using Quartz;
 
-namespace OnePlatform.Clearing.Shared.Infrastructure.Messaging.Outbox;
+namespace OnePlatform.Clearing.Infrastructure.Messaging.Outbox;
 
 [DisallowConcurrentExecution]
 internal sealed class OutboxProcessor(OutboxBatchProcessor batchProcessor) : IJob

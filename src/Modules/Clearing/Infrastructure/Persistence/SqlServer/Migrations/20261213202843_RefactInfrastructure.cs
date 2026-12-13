@@ -3,10 +3,10 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migrations
+namespace OnePlatform.Clearing.Infrastructure.Persistence.SqlServer.Migrations
 {
     /// <inheritdoc />
-    public partial class RenameOutboxErrorColumns : Migration
+    public partial class RefactInfrastructure : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)

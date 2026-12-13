@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using OnePlatform.Clearing.Shared.Infrastructure.Messaging.Outbox;
+using OnePlatform.Clearing.Infrastructure.Messaging.Outbox;
 
 internal sealed class OutboxMessageConfiguration : IEntityTypeConfiguration<OutboxMessage>
 {

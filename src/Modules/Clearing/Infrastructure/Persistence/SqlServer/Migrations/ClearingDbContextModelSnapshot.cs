@@ -5,11 +5,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer;
+using OnePlatform.Clearing.Infrastructure.Persistence.SqlServer;
 
 #nullable disable
 
-namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migrations
+namespace OnePlatform.Clearing.Infrastructure.Persistence.SqlServer.Migrations
 {
     [DbContext(typeof(ClearingDbContext))]
     partial class ClearingDbContextModelSnapshot : ModelSnapshot
@@ -50,6 +50,61 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
                         .HasDatabaseName("UX_Accounts_InstitutionId_Currency");
 
                     b.ToTable("Accounts", (string)null);
+                });
+
+            modelBuilder.Entity("OnePlatform.Clearing.Infrastructure.Messaging.Outbox.OutboxMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Attempts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset>("OccurredOnUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("ProcessedOnUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Error", "OnePlatform.Clearing.Infrastructure.Messaging.Outbox.OutboxMessage.Error#Error", b1 =>
+                        {
+                            b1.Property<string>("Code")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("nvarchar(100)")
+                                .HasColumnName("ErrorCode");
+
+                            b1.Property<string>("Message")
+                                .IsRequired()
+                                .HasMaxLength(500)
+                                .HasColumnType("nvarchar(500)")
+                                .HasColumnName("ErrorMessage");
+
+                            b1.Property<string>("Type")
+                                .IsRequired()
+                                .HasMaxLength(30)
+                                .HasColumnType("nvarchar(30)")
+                                .HasColumnName("ErrorType");
+                        });
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OccurredOnUtc")
+                        .HasFilter("[ProcessedOnUtc] IS NULL");
+
+                    b.ToTable("outbox_messages", "clearing");
                 });
 
             modelBuilder.Entity("OnePlatform.Clearing.Institutions.Domain.Entities.Institution", b =>
@@ -218,61 +273,6 @@ namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Migra
                     b.HasIndex("PaymentId", "CheckedAt");
 
                     b.ToTable("ValidationResults", (string)null);
-                });
-
-            modelBuilder.Entity("OnePlatform.Clearing.Shared.Infrastructure.Messaging.Outbox.OutboxMessage", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<int>("Attempts")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int")
-                        .HasDefaultValue(0);
-
-                    b.Property<string>("Content")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTimeOffset>("OccurredOnUtc")
-                        .HasColumnType("datetimeoffset");
-
-                    b.Property<DateTimeOffset?>("ProcessedOnUtc")
-                        .HasColumnType("datetimeoffset");
-
-                    b.Property<string>("Type")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.ComplexProperty(typeof(Dictionary<string, object>), "Error", "OnePlatform.Clearing.Shared.Infrastructure.Messaging.Outbox.OutboxMessage.Error#Error", b1 =>
-                        {
-                            b1.Property<string>("Code")
-                                .IsRequired()
-                                .HasMaxLength(100)
-                                .HasColumnType("nvarchar(100)")
-                                .HasColumnName("ErrorCode");
-
-                            b1.Property<string>("Message")
-                                .IsRequired()
-                                .HasMaxLength(500)
-                                .HasColumnType("nvarchar(500)")
-                                .HasColumnName("ErrorMessage");
-
-                            b1.Property<string>("Type")
-                                .IsRequired()
-                                .HasMaxLength(30)
-                                .HasColumnType("nvarchar(30)")
-                                .HasColumnName("ErrorType");
-                        });
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("OccurredOnUtc")
-                        .HasFilter("[ProcessedOnUtc] IS NULL");
-
-                    b.ToTable("outbox_messages", "clearing");
                 });
 
             modelBuilder.Entity("OnePlatform.Clearing.Accounts.Domain.Entities.Account", b =>

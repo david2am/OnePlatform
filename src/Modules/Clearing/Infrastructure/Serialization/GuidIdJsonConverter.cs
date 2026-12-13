@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using OnePlatform.Clearing.Shared.Domain.Entities;
 
-namespace OnePlatform.Clearing.Shared.Infrastructure.Serialization;
+namespace OnePlatform.Clearing.Infrastructure.Serialization;
 
 public sealed class GuidIdJsonConverter<TId> : JsonConverter<TId>
   where TId : IGuidId<TId>
