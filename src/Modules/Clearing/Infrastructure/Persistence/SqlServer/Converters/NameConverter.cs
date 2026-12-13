@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using OnePlatform.Clearing.Shared.Domain.ValueObjects;
 
-namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Converters;
+namespace OnePlatform.Clearing.Infrastructure.Persistence.SqlServer.Converters;
 
 public sealed class NameConverter : ValueConverter<Name, string>
 {

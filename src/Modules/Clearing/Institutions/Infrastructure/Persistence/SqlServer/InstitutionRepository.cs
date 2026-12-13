@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using OnePlatform.Clearing.Institutions.Application;
 using OnePlatform.Clearing.Institutions.Domain.Entities;
 using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
-using OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer;
+using OnePlatform.Clearing.Infrastructure.Persistence.SqlServer;
 
 namespace OnePlatform.Clearing.Institutions.Infrastructure.Persistence.SqlServer;
 

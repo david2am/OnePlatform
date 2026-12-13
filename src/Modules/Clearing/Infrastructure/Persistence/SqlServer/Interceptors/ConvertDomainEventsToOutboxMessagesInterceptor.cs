@@ -1,9 +1,9 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using OnePlatform.Clearing.Shared.Domain.Entities;
-using OnePlatform.Clearing.Shared.Infrastructure.Messaging;
+using OnePlatform.Clearing.Infrastructure.Messaging.Outbox;
 
-namespace OnePlatform.Clearing.Shared.Infrastructure.Persistence.SqlServer.Interceptors;
+namespace OnePlatform.Clearing.Infrastructure.Persistence.SqlServer.Interceptors;
 
 public sealed class ConvertDomainEventsToOutboxMessagesInterceptor
  : SaveChangesInterceptor
@@ -36,7 +36,7 @@ public sealed class ConvertDomainEventsToOutboxMessagesInterceptor
           Type = domainEvent.GetType().AssemblyQualifiedName!,
           Content = JsonSerializer.Serialize(
             domainEvent, domainEvent.GetType(), OutboxJson.Options)
-        }) // TODO: add Error
+        })
         .ToList();
 
     dbContext.Set<OutboxMessage>().AddRange(outboxMessages);
