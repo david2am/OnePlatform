@@ -20,4 +20,11 @@ public static class InstitutionApplicationErrors
         $"The institution with routing number {routingNumber} was not found.",
         ErrorType.NotFound
     );
+
+    public static Error InstitutionNotFoundById(Guid id) =>
+    new(
+        "Institution.NotFound",
+        $"The institution with ID {id} was not found.",
+        ErrorType.NotFound
+    );
 }
