@@ -2,7 +2,7 @@
 using OnePlatform.Clearing.Payments.Domain.Enums;
 using OnePlatform.Clearing.Payments.Domain.ValueObjects;
 using OnePlatform.Clearing.Shared.Domain.Entities;
-using OnePlatform.Clearing.Shared.Domain.Exceptions;
+using OnePlatform.Clearing.Shared.Domain.Results;
 
 namespace OnePlatform.Clearing.Payments.Domain.Entities;
 

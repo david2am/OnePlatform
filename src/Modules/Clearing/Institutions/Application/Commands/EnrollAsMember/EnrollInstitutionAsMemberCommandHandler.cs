@@ -1,7 +1,7 @@
 using OnePlatform.Clearing.Institutions.Application.Errors;
 using OnePlatform.Clearing.Institutions.Domain.Entities;
 using OnePlatform.Clearing.Shared.Application.Abstractions;
-using OnePlatform.Clearing.Shared.Domain.Exceptions;
+using OnePlatform.Clearing.Shared.Domain.Results;
 
 namespace OnePlatform.Clearing.Institutions.Application.Commands;
 

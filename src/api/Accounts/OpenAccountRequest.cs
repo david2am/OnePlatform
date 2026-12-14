@@ -1,5 +1,5 @@
 
-using OnePlatform.Clearing.Shared.Domain.Exceptions;
+using OnePlatform.Clearing.Shared.Domain.Results;
 using OnePlatform.Clearing.Accounts.Application.Commands;
 using CurrencyVo = OnePlatform.Clearing.Shared.Domain.ValueObjects.Currency;
 using InstitutionIdVo = OnePlatform.Clearing.Institutions.Domain.ValueObjects.InstitutionId;

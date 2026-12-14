@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using OnePlatform.Clearing.Institutions.Application.Commands;
 using OnePlatform.Clearing.Institutions.Application.Queries;
 using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
-using OnePlatform.Clearing.Shared.Domain.Exceptions;
+using OnePlatform.Clearing.Shared.Domain.Results;
 
 namespace OnePlatform.Api.Institutions;
 

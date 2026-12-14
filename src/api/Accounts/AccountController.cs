@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using OnePlatform.Clearing.Accounts.Application.Commands;
 using OnePlatform.Clearing.Accounts.Application.Queries;
 using OnePlatform.Clearing.Accounts.Domain.ValueObjects;
-using OnePlatform.Clearing.Shared.Domain.Exceptions;
+using OnePlatform.Clearing.Shared.Domain.Results;
 
 namespace OnePlatform.Api.Accounts;
 

@@ -1,4 +1,4 @@
-namespace OnePlatform.Clearing.Shared.Domain.Exceptions;
+namespace OnePlatform.Clearing.Shared.Domain.Results;
 
 public class Result
 {

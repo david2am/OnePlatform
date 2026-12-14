@@ -1,4 +1,4 @@
-using OnePlatform.Clearing.Shared.Domain.Exceptions;
+using OnePlatform.Clearing.Shared.Domain.Results;
 using OnePlatform.Clearing.Shared.Domain.Entities;
 
 namespace OnePlatform.Clearing.Payments.Domain.ValueObjects;
