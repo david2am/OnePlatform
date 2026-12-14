@@ -2,7 +2,7 @@
 using OnePlatform.Clearing.Institutions.Domain.Events;
 using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
 using OnePlatform.Clearing.Shared.Domain.Entities;
-using OnePlatform.Clearing.Shared.Domain.Exceptions;
+using OnePlatform.Clearing.Shared.Domain.Results;
 using OnePlatform.Clearing.Shared.Domain.ValueObjects;
 
 namespace OnePlatform.Clearing.Institutions.Domain.Entities;
@@ -51,7 +51,7 @@ public sealed class Institution : AggregateRoot<InstitutionId>
       );
 
     institution.RaiseDomainEvent(
-      new InstitutionRegisteredDomainEvent(institution.Id, now)
+      new InstitutionRegisteredDomainEvent(institution.Id, now.ToUniversalTime())
     );
 
     if (isMember)
@@ -73,10 +73,11 @@ public sealed class Institution : AggregateRoot<InstitutionId>
           InstitutionErrors.AlreadyMember);
 
     IsMember = true;
-    MembershipSince = now.ToUniversalTime();
+    var utcNow = now.ToUniversalTime();
+    MembershipSince = utcNow;
 
     RaiseDomainEvent(
-      new InstitutionEnrolledAsMemberDomainEvent(Id, now)
+      new InstitutionEnrolledAsMemberDomainEvent(Id, utcNow)
     );
 
     return Result.Success();
@@ -90,14 +91,6 @@ public static class InstitutionErrors
   
   public static readonly Error RoutingNumberRequired = new(
     "Institution.RoutingNumberRequired", "Routing Number is required.");
-
-  public static readonly Error MembershipDateRequired = new(
-    "Institution.MembershipDateRequired",
-    "A member institution must have a membership date.");
-
-  public static readonly Error MembershipDateNotAllowed = new(
-    "Institution.MembershipDateNotAllowed",
-    "A non-member institution cannot have a membership date.");
 
   public static readonly Error AlreadyMember = new(
     "Institution.AlreadyMember",

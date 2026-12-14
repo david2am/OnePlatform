@@ -1,12 +1,13 @@
 using OnePlatform.Clearing.Institutions.Application.Errors;
 using OnePlatform.Clearing.Institutions.Domain.Entities;
+using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
 using OnePlatform.Clearing.Shared.Application.Abstractions;
-using OnePlatform.Clearing.Shared.Domain.Exceptions;
+using OnePlatform.Clearing.Shared.Domain.Results;
 
 namespace OnePlatform.Clearing.Institutions.Application.Commands;
 
 internal sealed class EnrollInstitutionAsMemberCommandHandler
-  : ICommandHandler<EnrollInstitutionAsMemberCommand, Institution>
+  : ICommandHandler<EnrollInstitutionAsMemberCommand, InstitutionId>
 {
   private readonly IInstitutionRepository _institutions;
   private readonly IUnitOfWork _unitOfWork;
@@ -23,7 +24,7 @@ internal sealed class EnrollInstitutionAsMemberCommandHandler
    _timeProvider = timeProvider;
   }
 
-  public async Task<Result<Institution>> Handle(
+  public async Task<Result<InstitutionId>> Handle(
     EnrollInstitutionAsMemberCommand command,
     CancellationToken ct
 )
@@ -34,7 +35,7 @@ internal sealed class EnrollInstitutionAsMemberCommandHandler
     );
 
     if (institution is null)
-        return Result.Failure<Institution>(
+        return Result.Failure<InstitutionId>(
             InstitutionApplicationErrors.InstitutionShouldExists
         );
 
@@ -43,10 +44,10 @@ internal sealed class EnrollInstitutionAsMemberCommandHandler
     var result = institution.EnrollAsMember(now);
 
     if (result.IsFailure)
-        return Result.Failure<Institution>(result.Error);
+        return Result.Failure<InstitutionId>(result.Error);
 
     await _unitOfWork.SaveChangesAsync(ct);
 
-    return Result.Success(institution);
+    return Result.Success(institution.Id);
   }
 }

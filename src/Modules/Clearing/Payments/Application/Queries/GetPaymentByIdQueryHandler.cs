@@ -3,7 +3,7 @@ using OnePlatform.Clearing.Payments.Application;
 using OnePlatform.Clearing.Payments.Application.Queries;
 using OnePlatform.Clearing.Payments.Domain.ValueObjects;
 using OnePlatform.Clearing.Shared.Application.Abstractions;
-using OnePlatform.Clearing.Shared.Domain.Exceptions;
+using OnePlatform.Clearing.Shared.Domain.Results;
 
 namespace OnePlatform.Clearing.Payments.Application.Queries;
 

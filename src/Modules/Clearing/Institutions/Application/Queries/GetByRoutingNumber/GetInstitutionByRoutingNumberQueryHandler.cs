@@ -1,6 +1,7 @@
+using OnePlatform.Clearing.Institutions.Application.Errors;
 using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
 using OnePlatform.Clearing.Shared.Application.Abstractions;
-using OnePlatform.Clearing.Shared.Domain.Exceptions;
+using OnePlatform.Clearing.Shared.Domain.Results;
 
 namespace OnePlatform.Clearing.Institutions.Application.Queries;
 
@@ -32,10 +33,7 @@ public sealed class GetInstitutionByRoutingNumberQueryHandler
 
     if (institution is null)
       return Result.Failure<InstitutionResponse>(
-        new Error(
-          "Institution.NotFound",
-          $"The Institution with Routing Number {request.RoutingNumber} was not found"
-        )
+        InstitutionApplicationErrors.InstitutionNotFound(request.RoutingNumber)
       );
 
     var response = new InstitutionResponse(

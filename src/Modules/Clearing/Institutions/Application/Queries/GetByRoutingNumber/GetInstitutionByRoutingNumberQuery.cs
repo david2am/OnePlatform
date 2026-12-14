@@ -11,5 +11,5 @@ public sealed record InstitutionResponse(
   Name Name,
   RoutingNumber RoutingNumber,
   bool IsMember,
-  DateTimeOffset? MemberShipSince
+  DateTimeOffset? MembershipSince
 );

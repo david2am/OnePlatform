@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OnePlatform.Clearing.Shared.Domain.DomainEvents;
-using OnePlatform.Clearing.Shared.Domain.Exceptions;
+using OnePlatform.Clearing.Shared.Domain.Results;
 using OnePlatform.Clearing.Infrastructure.Persistence.SqlServer;
 
 namespace OnePlatform.Clearing.Infrastructure.Messaging.Outbox;

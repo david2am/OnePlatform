@@ -1,5 +1,5 @@
 using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
-using OnePlatform.Clearing.Shared.Domain.Exceptions;
+using OnePlatform.Clearing.Shared.Domain.Results;
 using OnePlatform.Clearing.Shared.Domain.ValueObjects;
 
 namespace OnePlatform.Clearing.Payments.Domain.ValueObjects;

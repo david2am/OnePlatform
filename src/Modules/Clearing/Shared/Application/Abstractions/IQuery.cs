@@ -1,5 +1,5 @@
 using MediatR;
-using OnePlatform.Clearing.Shared.Domain.Exceptions;
+using OnePlatform.Clearing.Shared.Domain.Results;
 
 namespace OnePlatform.Clearing.Shared.Application.Abstractions;
 

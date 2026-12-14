@@ -1,5 +1,5 @@
 using OnePlatform.Clearing.Payments.Domain.Enums;
-using OnePlatform.Clearing.Shared.Domain.Exceptions;
+using OnePlatform.Clearing.Shared.Domain.Results;
 
 namespace OnePlatform.Clearing.Payments.Application.Errors;
 

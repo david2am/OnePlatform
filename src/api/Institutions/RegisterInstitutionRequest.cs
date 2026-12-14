@@ -1,6 +1,6 @@
 
 using OnePlatform.Clearing.Institutions.Application.Commands;
-using OnePlatform.Clearing.Shared.Domain.Exceptions;
+using OnePlatform.Clearing.Shared.Domain.Results;
 using NameVo = OnePlatform.Clearing.Shared.Domain.ValueObjects.Name;
 using RoutingNumberVo = OnePlatform.Clearing.Institutions.Domain.ValueObjects.RoutingNumber;
 

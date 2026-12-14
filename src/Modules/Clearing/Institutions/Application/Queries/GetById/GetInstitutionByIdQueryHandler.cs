@@ -1,6 +1,7 @@
+using OnePlatform.Clearing.Institutions.Application.Errors;
 using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
 using OnePlatform.Clearing.Shared.Application.Abstractions;
-using OnePlatform.Clearing.Shared.Domain.Exceptions;
+using OnePlatform.Clearing.Shared.Domain.Results;
 
 namespace OnePlatform.Clearing.Institutions.Application.Queries;
 
@@ -31,10 +32,7 @@ public sealed class GetInstitutionByIdQueryHandler
 
     if (institution is null)
       return Result.Failure<InstitutionResponse>(
-        new Error(
-          "Institution.NotFound",
-          $"The Institution with Id {request.Id} was not found"
-        )
+        InstitutionApplicationErrors.InstitutionNotFoundById(request.Id)
       );
 
     var response = new InstitutionResponse(

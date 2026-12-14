@@ -1,7 +1,7 @@
 using MessageIdVo = OnePlatform.Clearing.Payments.Domain.ValueObjects.MessageId;
 using EndToEndIdVo = OnePlatform.Clearing.Payments.Domain.ValueObjects.EndToEndId;
 using CurrencyVo = OnePlatform.Clearing.Shared.Domain.ValueObjects.Currency;
-using OnePlatform.Clearing.Shared.Domain.Exceptions;
+using OnePlatform.Clearing.Shared.Domain.Results;
 using OnePlatform.Clearing.Payments.Application.Commands;
 using OnePlatform.Clearing.Payments.Domain.ValueObjects;
 using OnePlatform.Clearing.Institutions.Domain.ValueObjects;

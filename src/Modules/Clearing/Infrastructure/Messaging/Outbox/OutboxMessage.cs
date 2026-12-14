@@ -1,4 +1,4 @@
-using OnePlatform.Clearing.Shared.Domain.Exceptions;
+using OnePlatform.Clearing.Shared.Domain.Results;
 
 namespace OnePlatform.Clearing.Infrastructure.Messaging.Outbox;
 
