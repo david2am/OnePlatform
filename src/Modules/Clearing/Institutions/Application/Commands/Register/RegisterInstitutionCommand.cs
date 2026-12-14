@@ -9,4 +9,4 @@ public sealed record RegisterInstitutionCommand(
   Name Name,
   RoutingNumber RoutingNumber,
   bool IsMember
-) : ICommand<Institution>;
+) : ICommand<InstitutionId>;

@@ -42,4 +42,13 @@ public sealed class InstitutionRepository : IInstitutionRepository
             i => i.Id == id && i.IsMember,
             ct
         );
+
+  public async Task<bool> ExistsByRoutingNumberAsync(
+    RoutingNumber routingNumber,
+    CancellationToken ct
+  ) => await _context.Institutions
+      .AnyAsync(
+            i => i.RoutingNumber == routingNumber,
+            ct
+        );
 }

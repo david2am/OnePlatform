@@ -5,9 +5,12 @@ namespace OnePlatform.Clearing.Institutions.Application.Errors;
 public static class InstitutionApplicationErrors
 {
     public static readonly Error InstitutionAlreadyExists =
-        new("Account.AlreadyExists",
-            "An institution already exists.");
+    new("Institution.AlreadyExists",
+        "An institution with this routing number already exists.",
+        ErrorType.Conflict);
+
     public static readonly Error InstitutionShouldExists =
-        new("Account.InstitutionShouldExists",
-            "The institution should exists.");
+    new("Institution.NotFound",
+        "The institution was not found.",
+        ErrorType.NotFound);
 }

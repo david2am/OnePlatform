@@ -1,13 +1,14 @@
 using OnePlatform.Clearing.Institutions.Application.Errors;
 using OnePlatform.Clearing.Institutions.Application.Persistence;
 using OnePlatform.Clearing.Institutions.Domain.Entities;
+using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
 using OnePlatform.Clearing.Shared.Application.Abstractions;
 using OnePlatform.Clearing.Shared.Application.Exceptions;
-using OnePlatform.Clearing.Shared.Domain.Exceptions;
+using OnePlatform.Clearing.Shared.Domain.Results;
 
 namespace OnePlatform.Clearing.Institutions.Application.Commands;
 
-internal sealed class RegisterInstitutionCommandHandler : ICommandHandler<RegisterInstitutionCommand, Institution>
+internal sealed class RegisterInstitutionCommandHandler : ICommandHandler<RegisterInstitutionCommand, InstitutionId>
 {
   private readonly IInstitutionRepository _institutions;
   private readonly IUnitOfWork _unitOfWork;
@@ -23,15 +24,15 @@ internal sealed class RegisterInstitutionCommandHandler : ICommandHandler<Regist
    _unitOfWork = unitOfWork;
    _timeProvider = timeProvider;
   }
-  public async Task<Result<Institution>> Handle(
+  public async Task<Result<InstitutionId>> Handle(
     RegisterInstitutionCommand command,
     CancellationToken ct
   )
   {
     // 1. Check business uniqueness.
-    var alreadyExists = await _institutions.GetByRoutingNumberAsync(command.RoutingNumber, ct);
-    if (alreadyExists is not null)
-      return Result.Failure<Institution>(
+    var alreadyExists = await _institutions.ExistsByRoutingNumberAsync(command.RoutingNumber, ct);
+    if (alreadyExists)
+      return Result.Failure<InstitutionId>(
         InstitutionApplicationErrors.InstitutionAlreadyExists);
 
     // 2. Create the domain entity.
@@ -44,7 +45,7 @@ internal sealed class RegisterInstitutionCommandHandler : ICommandHandler<Regist
     );
 
     if (result.IsFailure)
-      return Result.Failure<Institution>(result.Error);
+      return Result.Failure<InstitutionId>(result.Error);
 
     var institution = result.Value;
 
@@ -58,11 +59,11 @@ internal sealed class RegisterInstitutionCommandHandler : ICommandHandler<Regist
       when (ex.ConstraintName ==
             InstitutionPersistenceConstraints.UniqueRoutingNumber)
     {
-      return Result.Failure<Institution>(
+      return Result.Failure<InstitutionId>(
           InstitutionApplicationErrors.InstitutionAlreadyExists
       );
     }
 
-    return Result.Success(institution);
+    return Result.Success(institution.Id);
   }
 }

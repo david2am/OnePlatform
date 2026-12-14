@@ -1,4 +1,4 @@
-using OnePlatform.Clearing.Shared.Domain.Exceptions;
+using OnePlatform.Clearing.Shared.Domain.Results;
 
 namespace OnePlatform.Clearing.Institutions.Domain.ValueObjects;
 
@@ -14,7 +14,7 @@ public sealed record RoutingNumber
     Value = value;
   }
 
-  public static Result<RoutingNumber> Create(string value)
+  public static Result<RoutingNumber> Create(string? value)
   {
     if (string.IsNullOrWhiteSpace(value))
         return Result.Failure<RoutingNumber>(RoutingNumberErrors.Required);
@@ -30,7 +30,7 @@ public sealed record RoutingNumber
   // ABA checksum: 3*(d1+d4+d7) + 7*(d2+d5+d8) + 1*(d3+d6+d9) must be divisible by 10
   private static bool IsValidRoutingNumber(string? value)
   {
-    if (value is null || value.Length != 9 || !value.All(char.IsAsciiDigit))
+    if (value is null || value.Length != Length || !value.All(char.IsAsciiDigit))
       return false;
 
     var d = value.Select(c => c - '0').ToArray();
