@@ -13,4 +13,11 @@ public static class InstitutionApplicationErrors
     new("Institution.NotFound",
         "The institution was not found.",
         ErrorType.NotFound);
+
+    public static Error InstitutionNotFound(string routingNumber) =>
+    new(
+        "Institution.NotFound",
+        $"The institution with routing number {routingNumber} was not found.",
+        ErrorType.NotFound
+    );
 }
