@@ -11,6 +11,13 @@ public static class AccountApplicationErrors
     public static readonly Error AccountNotFound =
         new("Account.NotFound",
             "The account doesn't exist.");
+    
+    public static Error AccountNotFoundById(Guid id ) =>
+        new(
+        "Account.NotFound",
+        $"The account with ID {id} was not found.",
+        ErrorType.NotFound
+    );
 
     public static readonly Error InvalidStatus =
         new("Account.InvalidStatus",
