@@ -3,13 +3,14 @@ using OnePlatform.Clearing.Payments.Application.Persistence;
 using OnePlatform.Clearing.Payments.Application.Validation;
 using OnePlatform.Clearing.Payments.Domain.Entities;
 using OnePlatform.Clearing.Payments.Domain.Enums;
+using OnePlatform.Clearing.Payments.Domain.ValueObjects;
 using OnePlatform.Clearing.Shared.Application.Abstractions;
 using OnePlatform.Clearing.Shared.Application.Exceptions;
 using OnePlatform.Clearing.Shared.Domain.Results;
 
 namespace OnePlatform.Clearing.Payments.Application.Commands;
 
-public sealed class ReceivePaymentHandler : ICommandHandler<ReceivePaymentCommand, Payment>
+public sealed class ReceivePaymentHandler : ICommandHandler<ReceivePaymentCommand, PaymentId>
 {
   private readonly IPaymentRepository _payments;
   private readonly IUnitOfWork _unitOfWork;
@@ -29,7 +30,7 @@ public sealed class ReceivePaymentHandler : ICommandHandler<ReceivePaymentComman
     _checks = checks.ToArray();
   }
 
-  public async Task<Result<Payment>> Handle(
+  public async Task<Result<PaymentId>> Handle(
     ReceivePaymentCommand command,
     CancellationToken ct = default
   )
@@ -52,7 +53,7 @@ public sealed class ReceivePaymentHandler : ICommandHandler<ReceivePaymentComman
     );
 
     if (result.IsFailure)
-      return Result.Failure<Payment>(result.Error);
+      return Result.Failure<PaymentId>(result.Error);
 
     var payment = result.Value;
 
@@ -60,26 +61,27 @@ public sealed class ReceivePaymentHandler : ICommandHandler<ReceivePaymentComman
     var validation = await RunValidationsAsync(payment, ct);
 
     if (validation.IsFailure)
-      return Result.Failure<Payment>(validation.Error);
+      return Result.Failure<PaymentId>(validation.Error);
 
     // Step 3: save once. The payment is now Validated or Rejected.
+    await _payments.AddAsync(payment, ct);
+
     try
     {
-      await _payments.AddAsync(payment, ct);
       await _unitOfWork.SaveChangesAsync(ct);
     }
     catch (PersistenceConflictException ex)
       when (ex.ConstraintName ==
           PaymentPersistenceConstraints.UniquePayment)
     {
-      return Result.Failure<Payment>(
+      return Result.Failure<PaymentId>(
           PaymentApplicationErrors.PaymentAlreadyExists
       );
     }
 
     // Success means "the payment was received and processed".
     // Whether it was accepted or rejected is in payment.Status.
-    return Result.Success(payment);
+    return Result.Success(payment.Id);
   }
 
   private async Task<Result> RunValidationsAsync(
@@ -122,9 +124,7 @@ public sealed class ReceivePaymentHandler : ICommandHandler<ReceivePaymentComman
     catch (Exception ex) when (ex is not OperationCanceledException)
     {
       return Result.Failure<ValidationOutcome>(
-        PaymentApplicationErrors.CheckUnavailable(
-          check.Type,
-          $"{ex.GetType().Name}: {ex.Message}"));
+        PaymentApplicationErrors.CheckUnavailable(check.Type));
     }
   }
 }
