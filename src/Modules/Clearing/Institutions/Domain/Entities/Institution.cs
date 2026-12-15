@@ -33,7 +33,7 @@ public sealed class Institution : AggregateRoot<InstitutionId>
     Name name,
     RoutingNumber routingNumber,
     bool isMember,
-    DateTimeOffset now
+    DateTimeOffset now // TODO: this could be romeved using DateTimeOffset.UtcNow instead
   )
   {
     if (name is null)
