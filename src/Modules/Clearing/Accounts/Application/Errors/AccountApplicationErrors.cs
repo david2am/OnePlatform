@@ -11,6 +11,13 @@ public static class AccountApplicationErrors
     public static readonly Error AccountNotFound =
         new("Account.NotFound",
             "The account doesn't exist.");
+    
+    public static Error AccountNotFoundById(Guid id ) =>
+        new(
+        "Account.NotFound",
+        $"The account with ID {id} was not found.",
+        ErrorType.NotFound
+    );
 
     public static readonly Error InvalidStatus =
         new("Account.InvalidStatus",
@@ -24,4 +31,10 @@ public static class AccountApplicationErrors
     public static readonly Error InstitutionNotEligible =
         new("Account.InstitutionNotEligible",
             "The institution is not eligible to open accounts.");
+
+    public static readonly Error AccountClosureUnavailable =
+        new(
+            "Account.ClosureUnavailable",
+            "Account closure is temporarily unavailable."
+        );
 }

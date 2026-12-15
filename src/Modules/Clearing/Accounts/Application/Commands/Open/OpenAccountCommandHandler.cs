@@ -1,7 +1,8 @@
+using OnePlatform.Clearing.Accounts.Application.Abstractions;
 using OnePlatform.Clearing.Accounts.Application.Errors;
 using OnePlatform.Clearing.Accounts.Application.Persistence;
 using OnePlatform.Clearing.Accounts.Domain.Entities;
-using OnePlatform.Clearing.Institutions.Application;
+using OnePlatform.Clearing.Accounts.Domain.ValueObjects;
 using OnePlatform.Clearing.Shared.Application.Abstractions;
 using OnePlatform.Clearing.Shared.Application.Exceptions;
 using OnePlatform.Clearing.Shared.Domain.Results;
@@ -9,44 +10,53 @@ using OnePlatform.Clearing.Shared.Domain.Results;
 namespace OnePlatform.Clearing.Accounts.Application.Commands;
 
 public sealed class OpenAccountCommandHandler
-  : ICommandHandler<OpenAccountCommand, Account>
+  : ICommandHandler<OpenAccountCommand, AccountId>
 {
   private readonly IAccountRepository _accounts;
-  private readonly IInstitutionRepository _institutions;
+  private readonly IInstitutionEligibilityProvider _institutionEligibility;
   private readonly IUnitOfWork _unitOfWork;
   private readonly TimeProvider _timeProvider;
 
   public OpenAccountCommandHandler(
     IAccountRepository accountRepository,
-    IInstitutionRepository institutionRepository,
+    IInstitutionEligibilityProvider institutionEligibility,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider
   )
   {
     _accounts = accountRepository;
-    _institutions = institutionRepository;
+    _institutionEligibility = institutionEligibility;
     _unitOfWork = unitOfWork;
     _timeProvider = timeProvider;
   }
 
-  public async Task<Result<Account>> Handle(
+  public async Task<Result<AccountId>> Handle(
     OpenAccountCommand command,
     CancellationToken ct
   )
   {
-    // 1. Verify institution exists.
-    var institution = await _institutions.GetByIdAsync(
-        command.InstitutionId,
-        ct
+    // 1. Check institution availability.
+    var eligibility = await _institutionEligibility.GetEligibilityAsync(
+      command.InstitutionId,
+      ct
     );
-    if (institution is null)
-      return Result.Failure<Account>(
-        AccountApplicationErrors.InstitutionNotFound);
 
-    // 2. Verify institution eligibility.
-    if (!institution.IsMember)
-      return Result.Failure<Account>(
-        AccountApplicationErrors.InstitutionNotEligible);
+    switch (eligibility)
+    {
+      case InstitutionEligibility.NotFound:
+        return Result.Failure<AccountId>(
+          AccountApplicationErrors.InstitutionNotFound);
+
+      case InstitutionEligibility.NotEligible:
+        return Result.Failure<AccountId>(
+          AccountApplicationErrors.InstitutionNotEligible);
+
+      case InstitutionEligibility.Eligible:
+        break;
+
+      default:
+        throw new ArgumentOutOfRangeException(nameof(eligibility), eligibility, null);
+    }
 
     // 3. Check account uniqueness.
     var exists = await _accounts.ExistsAsync(
@@ -55,7 +65,7 @@ public sealed class OpenAccountCommandHandler
       ct
     );
     if (exists)
-      return Result.Failure<Account>(
+      return Result.Failure<AccountId>(
         AccountApplicationErrors.AccountAlreadyExists);
 
     // 4. Create account.
@@ -67,7 +77,7 @@ public sealed class OpenAccountCommandHandler
     );
 
     if (result.IsFailure)
-      return Result.Failure<Account>(result.Error);
+      return Result.Failure<AccountId>(result.Error);
 
     var account = result.Value;
 
@@ -81,11 +91,11 @@ public sealed class OpenAccountCommandHandler
       when (ex.ConstraintName ==
           AccountPersistenceConstraints.UniqueInstitutionCurrency)
     {
-      return Result.Failure<Account>(
+      return Result.Failure<AccountId>(
           AccountApplicationErrors.AccountAlreadyExists
       );
     }
 
-    return Result.Success(account);
+    return Result.Success(account.Id);
   }
 }

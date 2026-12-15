@@ -1,5 +1,6 @@
 
 
+using OnePlatform.Clearing.Accounts.Application.Errors;
 using OnePlatform.Clearing.Accounts.Domain.ValueObjects;
 using OnePlatform.Clearing.Shared.Application.Abstractions;
 using OnePlatform.Clearing.Shared.Domain.Results;
@@ -32,12 +33,9 @@ public sealed class GetAccountsByIdQueryHandler
     );
 
     if (account is null)
-      return Result.Failure<AccountResponse>(
-        new Error(
-          "Account.NotFound",
-          $"The Account with Id {request.Id} was not found"
-        )
-      );
+    return Result.Failure<AccountResponse>(
+        AccountApplicationErrors.AccountNotFoundById(request.Id)
+    );
 
     var response = new AccountResponse(
       account.Id,
