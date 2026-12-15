@@ -1,5 +1,6 @@
 
 using OnePlatform.Clearing.Payments.Application;
+using OnePlatform.Clearing.Payments.Application.Errors;
 using OnePlatform.Clearing.Payments.Application.Queries;
 using OnePlatform.Clearing.Payments.Domain.ValueObjects;
 using OnePlatform.Clearing.Shared.Application.Abstractions;
@@ -12,9 +13,9 @@ public sealed class GetPaymentByIdQueryHandler
 {
   private readonly IPaymentRepository _payments;
 
-  public GetPaymentByIdQueryHandler(IPaymentRepository paymentRepository)
+  public GetPaymentByIdQueryHandler(IPaymentRepository payments)
   {
-    _payments = paymentRepository;
+    _payments = payments;
   }
   public async Task<Result<PaymentResponse>> Handle(
     GetPaymentByIdQuery request,
@@ -29,15 +30,12 @@ public sealed class GetPaymentByIdQueryHandler
 
     if (payment is null)
       return Result.Failure<PaymentResponse>(
-        new Error(
-          "Payment.NotFound",
-          $"The payment with EndToEndId {request.Id} was not found"
-        )
+        PaymentApplicationErrors.PaymentNotFound
       );
 
     var response = new PaymentResponse(
       payment.EndToEndId,
-      payment.Amount.Amount,
+      payment.Amount.ToMajorUnits(),
       payment.Amount.Currency,
       payment.Status,
       payment.InitiatedAt

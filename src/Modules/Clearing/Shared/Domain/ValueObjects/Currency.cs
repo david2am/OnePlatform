@@ -4,27 +4,41 @@ namespace OnePlatform.Clearing.Shared.Domain.ValueObjects;
 
 public sealed record Currency
 {
-  public string Code { get; } = string.Empty;
-  private Currency(){}
-  private Currency(string code)
-  {
-    Code = code;
-  }
+    public string Code { get; }
+    public int MinorUnitDigits { get; }
 
-  public static Result<Currency> Create(string code)
-  {
-    var normalized = code?.Trim().ToUpperInvariant();
+    private Currency(string code, int minorUnitDigits)
+    {
+        Code = code;
+        MinorUnitDigits = minorUnitDigits;
+    }
 
-    if (string.IsNullOrWhiteSpace(normalized)
-      || normalized.Length != 3
-      || !normalized.All(c => c is >= 'A' and <= 'Z')
-    )
-      return Result.Failure<Currency>(
-          CurrencyErrors.InvalidCode
-      );
+    public static Result<Currency> Create(string? code)
+    {
+        var normalized = code?.Trim().ToUpperInvariant();
 
-    return Result.Success(new Currency(normalized));
-  }
+        if (string.IsNullOrWhiteSpace(normalized)
+            || normalized.Length != 3
+            || !normalized.All(c => c is >= 'A' and <= 'Z'))
+        {
+            return Result.Failure<Currency>(
+                CurrencyErrors.InvalidCode);
+        }
+
+        var digits = normalized switch
+        {
+            "USD" or "EUR" or "GBP" or "COP" => 2,
+            "JPY" => 0,
+            "KWD" => 3,
+            _ => -1
+        };
+
+        if (digits < 0)
+            return Result.Failure<Currency>(
+                CurrencyErrors.UnsupportedCurrency);
+
+        return Result.Success(new Currency(normalized, digits));
+    }
 }
 
 public static class CurrencyErrors
@@ -33,4 +47,8 @@ public static class CurrencyErrors
     "CurrencyErrors.InvalidCode",
     "Currency must be a 3-letter ISO code, for example USD."
   );
+
+  public static readonly Error UnsupportedCurrency = new(
+    "Currency.Unsupported",
+    "The specified currency is not supported.");
 }

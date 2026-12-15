@@ -12,4 +12,9 @@ public static class PaymentApplicationErrors
     public static Error CheckUnavailable(ValidationCheck type) => new(
         $"Payment.CheckUnavailable.{type}",
         $"The '{type}' check could not be completed.");
+
+    public static readonly Error PaymentNotFound = new(
+        "Payment.NotFound",
+        "The requested payment was not found."
+    );
 }

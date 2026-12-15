@@ -349,14 +349,14 @@ namespace OnePlatform.Clearing.Infrastructure.Persistence.SqlServer.Migrations
                             b1.Property<Guid>("PaymentId")
                                 .HasColumnType("uniqueidentifier");
 
-                            b1.Property<long>("Amount")
-                                .HasColumnType("bigint")
-                                .HasColumnName("Amount");
-
                             b1.Property<string>("Currency")
                                 .IsRequired()
                                 .HasColumnType("char(3)")
                                 .HasColumnName("Currency");
+
+                            b1.Property<long>("MinorUnits")
+                                .HasColumnType("bigint")
+                                .HasColumnName("Amount");
 
                             b1.HasKey("PaymentId");
 
