@@ -24,4 +24,10 @@ public static class AccountApplicationErrors
     public static readonly Error InstitutionNotEligible =
         new("Account.InstitutionNotEligible",
             "The institution is not eligible to open accounts.");
+
+    public static readonly Error AccountClosureUnavailable =
+        new(
+            "Account.ClosureUnavailable",
+            "Account closure is temporarily unavailable."
+        );
 }

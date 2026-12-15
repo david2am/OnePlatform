@@ -1,13 +1,13 @@
 using OnePlatform.Clearing.Accounts.Application.Errors;
-using OnePlatform.Clearing.Accounts.Domain.Entities;
 using OnePlatform.Clearing.Accounts.Domain.Enums;
+using OnePlatform.Clearing.Accounts.Domain.ValueObjects;
 using OnePlatform.Clearing.Shared.Application.Abstractions;
 using OnePlatform.Clearing.Shared.Domain.Results;
 
 namespace OnePlatform.Clearing.Accounts.Application.Commands;
 
 public sealed class ChangeAccountStatusCommandHandler
-  : ICommandHandler<ChangeAccountStatusCommand, Account>
+  : ICommandHandler<ChangeAccountStatusCommand, AccountId>
 {
   private readonly IAccountRepository _accounts;
   private readonly IUnitOfWork _unitOfWork;
@@ -21,7 +21,7 @@ public sealed class ChangeAccountStatusCommandHandler
     _unitOfWork = unitOfWork;
   }
 
-  public async Task<Result<Account>> Handle(
+  public async Task<Result<AccountId>> Handle(
     ChangeAccountStatusCommand command,
     CancellationToken ct
   )
@@ -32,7 +32,7 @@ public sealed class ChangeAccountStatusCommandHandler
         ct);
 
     if (account is null)
-        return Result.Failure<Account>(
+        return Result.Failure<AccountId>(
             AccountApplicationErrors.AccountNotFound);
 
     // 2. Retrieve balance only when closing.
@@ -50,16 +50,17 @@ public sealed class ChangeAccountStatusCommandHandler
     {
         AccountStatus.Active => account.Unfreeze(command.Reason),
         AccountStatus.Frozen => account.Freeze(command.Reason),
-        // AccountStatus.Closed => account.Close(currentBalanceMinor, command.Reason), TODO: uncomment when _ledger exists
+        AccountStatus.Closed => Result.Failure(
+            AccountApplicationErrors.AccountClosureUnavailable), // TODO: implement when _ledger exists, maybe inside a CloseAccountCommandHandler
         _ => Result.Failure(AccountApplicationErrors.InvalidStatus)
     };
 
     if (result.IsFailure)
-        return Result.Failure<Account>(result.Error);
+        return Result.Failure<AccountId>(result.Error);
 
     // 4. Persist changes.
     await _unitOfWork.SaveChangesAsync(ct);
 
-    return Result.Success(account);
+    return Result.Success(account.Id);
   }
 }
