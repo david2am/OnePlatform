@@ -82,9 +82,10 @@ public sealed class OpenAccountCommandHandler
     var account = result.Value;
 
     // 5. Persist.
+    await _accounts.AddAsync(account, ct);
+  
     try
     {
-      await _accounts.AddAsync(account, ct);
       await _unitOfWork.SaveChangesAsync(ct);
     }
     catch (PersistenceConflictException ex)

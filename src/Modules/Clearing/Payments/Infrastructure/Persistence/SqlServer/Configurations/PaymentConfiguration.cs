@@ -98,7 +98,7 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         // Money
         builder.OwnsOne(p => p.Amount, money =>
         {
-            money.Property(m => m.Amount)
+            money.Property(m => m.MinorUnits)
                 .HasColumnName("Amount")
                 .IsRequired();
 

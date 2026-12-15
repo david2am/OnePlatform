@@ -15,4 +15,4 @@ public sealed record ReceivePaymentCommand(
   PaymentParty Creditor,
   IReadOnlyCollection<PaymentAgent> Agents,
   DateTimeOffset InitiatedAt
-) : ICommand<Payment>;
+) : ICommand<PaymentId>;

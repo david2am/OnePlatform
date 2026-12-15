@@ -50,9 +50,10 @@ internal sealed class RegisterInstitutionCommandHandler : ICommandHandler<Regist
     var institution = result.Value;
 
     // 3. Persist.
+    await _institutions.AddAsync(institution, ct);
+
     try
     {
-      await _institutions.AddAsync(institution, ct);
       await _unitOfWork.SaveChangesAsync(ct);
     }
     catch (PersistenceConflictException ex)

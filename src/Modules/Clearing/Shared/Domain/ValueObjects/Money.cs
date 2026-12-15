@@ -4,38 +4,45 @@ namespace OnePlatform.Clearing.Shared.Domain.ValueObjects;
 
 public sealed record Money
 {
-  // minor units
-  public long Amount { get; }
-  public Currency Currency { get; }
+    public long MinorUnits { get; }
+    public Currency Currency { get; }
 
-  private Money()
-  {
-    Currency = null!;
-  }
-  private Money(long amount, Currency currency)
-  {
-    Amount = amount;
-    Currency = currency;
-  }
+    private Money()
+    {
+        Currency = null!;
+    }
 
-  public static Result<Money> Create(long amount, Currency currency)
-  {
-    if (amount <= 0)
-      return Result.Failure<Money>(MoneyErrors.NotPositive);
+    private Money(long minorUnits, Currency currency)
+    {
+        MinorUnits = minorUnits;
+        Currency = currency;
+    }
 
-    if (currency is null)
-      return Result.Failure<Money>(MoneyErrors.CurrencyRequired);
+    public static Result<Money> Create(
+        long minorUnits,
+        Currency currency)
+    {
+      if (currency is null)
+          return Result.Failure<Money>(
+              MoneyErrors.CurrencyRequired);
 
-    return Result.Success<Money>(new (amount, currency));
-  }
+      return Result.Success(
+          new Money(minorUnits, currency));
+    }
+
+    public decimal ToMajorUnits()
+    {
+        decimal divisor = 1m;
+
+        for (var i = 0; i < Currency.MinorUnitDigits; i++)
+            divisor *= 10m;
+
+        return MinorUnits / divisor;
+    }
 }
 
 public static class MoneyErrors
 {
-  public static readonly Error NotPositive = new(
-    "MoneyErrors.NotPositive",
-    "Amount must be greater than zero."
-  );
   public static readonly Error CurrencyRequired = new(
     "MoneyErrors.CurrencyRequired",
     "Currency type is required."

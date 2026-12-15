@@ -1,111 +1,141 @@
+
 using OnePlatform.Clearing.Shared.Domain.ValueObjects;
 
 namespace OnePlatform.Clearing.Shared.Domain.Tests.ValueObjects;
 
-public class CurrencyTests
+public sealed class CurrencyTests
 {
-  // ---------- 1. VALID INPUT ----------
+    // ---------- 1. VALID INPUT ----------
 
-  [Theory]
-  [InlineData("USD", "USD")]   // already correct
-  [InlineData("eur", "EUR")]   // lowercase -> uppercase
-  [InlineData("cOp", "COP")]   // mixed case -> uppercase
-  [InlineData("  GBP  ", "GBP")] // spaces around -> trimmed
-  [InlineData("\tjpy\n", "JPY")] // tabs / newlines -> trimmed
-  public void Create_WithValidCode_ReturnsSuccessAndNormalizedCode(
-    string input,
-    string expectedCode)
-  {
-    var result = Currency.Create(input);
+    [Theory]
+    [InlineData("USD", "USD", 2)]
+    [InlineData("eur", "EUR", 2)]
+    [InlineData("cOp", "COP", 2)]
+    [InlineData("  GBP  ", "GBP", 2)]
+    [InlineData("\tjpy\n", "JPY", 0)]
+    [InlineData("kwd", "KWD", 3)]
+    public void Create_WithSupportedCode_ReturnsSuccessAndMetadata(
+        string input,
+        string expectedCode,
+        int expectedMinorUnitDigits)
+    {
+        var result = Currency.Create(input);
 
-    Assert.True(result.IsSuccess);
-    Assert.Equal(expectedCode, result.Value.Code);
-  }
+        Assert.True(result.IsSuccess);
+        Assert.Equal(expectedCode, result.Value.Code);
+        Assert.Equal(
+            expectedMinorUnitDigits,
+            result.Value.MinorUnitDigits);
+    }
 
-  [Fact]
-  public void Create_WithUnknownButWellFormedCode_ReturnsSuccess()
-  {
-    // Documents current behavior: only the FORMAT is validated
-    // (3 letters A-Z), not whether the code exists in ISO 4217.
-    var result = Currency.Create("ZZZ");
+    // ---------- 2. UNSUPPORTED CURRENCY ----------
 
-    Assert.True(result.IsSuccess);
-    Assert.Equal("ZZZ", result.Value.Code);
-  }
+    [Theory]
+    [InlineData("ZZZ")]
+    [InlineData("XYZ")]
+    [InlineData("ABC")]
+    public void Create_WithUnknownButWellFormedCode_ReturnsUnsupportedCurrencyFailure(
+        string input)
+    {
+        var result = Currency.Create(input);
 
-  // ---------- 2. INVALID INPUT ----------
+        Assert.True(result.IsFailure);
+        Assert.Equal(
+            CurrencyErrors.UnsupportedCurrency,
+            result.Error);
+    }
 
-  [Theory]
-  [InlineData(null)]      // null
-  [InlineData("")]        // empty
-  [InlineData("   ")]     // only whitespace
-  public void Create_WithNullOrBlank_ReturnsInvalidCodeFailure(string? input)
-  {
-    var result = Currency.Create(input!);
+    // ---------- 3. INVALID INPUT ----------
 
-    Assert.True(result.IsFailure);
-    Assert.Equal(CurrencyErrors.InvalidCode, result.Error);
-  }
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Create_WithNullOrBlank_ReturnsInvalidCodeFailure(
+        string? input)
+    {
+        var result = Currency.Create(input!);
 
-  [Theory]
-  [InlineData("U")]       // too short
-  [InlineData("US")]      // too short
-  [InlineData("USDD")]    // too long
-  [InlineData("US D")]    // inner space makes it 4 chars
-  [InlineData(" US ")]    // trims to "US" (2 chars)
-  public void Create_WithWrongLength_ReturnsInvalidCodeFailure(string input)
-  {
-    var result = Currency.Create(input);
+        Assert.True(result.IsFailure);
+        Assert.Equal(CurrencyErrors.InvalidCode, result.Error);
+    }
 
-    Assert.True(result.IsFailure);
-    Assert.Equal(CurrencyErrors.InvalidCode, result.Error);
-  }
+    [Theory]
+    [InlineData("U")]
+    [InlineData("US")]
+    [InlineData("USDD")]
+    [InlineData("US D")]
+    [InlineData(" US ")]
+    public void Create_WithWrongLength_ReturnsInvalidCodeFailure(
+        string input)
+    {
+        var result = Currency.Create(input);
 
-  [Theory]
-  [InlineData("123")]     // digits only
-  [InlineData("US1")]     // letters + digit
-  [InlineData("U$D")]     // symbol
-  [InlineData("U D")]     // inner space, 3 chars
-  [InlineData("U-D")]     // hyphen
-  [InlineData("ÉUR")]     // accented letter (not A-Z)
-  [InlineData("éur")]     // accented lowercase, becomes "ÉUR"
-  public void Create_WithNonAsciiLetters_ReturnsInvalidCodeFailure(string input)
-  {
-    var result = Currency.Create(input);
+        Assert.True(result.IsFailure);
+        Assert.Equal(CurrencyErrors.InvalidCode, result.Error);
+    }
 
-    Assert.True(result.IsFailure);
-    Assert.Equal(CurrencyErrors.InvalidCode, result.Error);
-  }
+    [Theory]
+    [InlineData("123")]
+    [InlineData("US1")]
+    [InlineData("U$D")]
+    [InlineData("U D")]
+    [InlineData("U-D")]
+    [InlineData("ÉUR")]
+    [InlineData("éur")]
+    public void Create_WithNonAsciiLetters_ReturnsInvalidCodeFailure(
+        string input)
+    {
+        var result = Currency.Create(input);
 
-  // ---------- 3. EQUALITY (record behavior) ----------
+        Assert.True(result.IsFailure);
+        Assert.Equal(CurrencyErrors.InvalidCode, result.Error);
+    }
 
-  [Fact]
-  public void Create_WithSameCodeInDifferentFormats_ProducesEqualCurrencies()
-  {
-    var a = Currency.Create("usd").Value;
-    var b = Currency.Create("  USD ").Value;
+    // ---------- 4. EQUALITY ----------
 
-    Assert.Equal(a, b);
-    Assert.Equal(a.GetHashCode(), b.GetHashCode());
-  }
+    [Fact]
+    public void Create_WithSameCodeInDifferentFormats_ProducesEqualCurrencies()
+    {
+        var first = Currency.Create("usd").Value;
+        var second = Currency.Create("  USD ").Value;
 
-  [Fact]
-  public void Create_WithDifferentCodes_ProducesDifferentCurrencies()
-  {
-    var usd = Currency.Create("USD").Value;
-    var eur = Currency.Create("EUR").Value;
+        Assert.Equal(first, second);
+        Assert.Equal(first.GetHashCode(), second.GetHashCode());
+    }
 
-    Assert.NotEqual(usd, eur);
-  }
+    [Fact]
+    public void Create_WithDifferentCodes_ProducesDifferentCurrencies()
+    {
+        var usd = Currency.Create("USD").Value;
+        var eur = Currency.Create("EUR").Value;
 
-  // ---------- 4. ERROR DEFINITION ----------
+        Assert.NotEqual(usd, eur);
+    }
 
-  [Fact]
-  public void InvalidCodeError_HasExpectedCodeAndMessage()
-  {
-    Assert.Equal("CurrencyErrors.InvalidCode", CurrencyErrors.InvalidCode.Code);
-    Assert.Equal(
-      "Currency must be a 3-letter ISO code, for example USD.",
-      CurrencyErrors.InvalidCode.Message);
-  }
+    // ---------- 5. ERROR DEFINITIONS ----------
+
+    [Fact]
+    public void InvalidCodeError_HasExpectedCodeAndMessage()
+    {
+        Assert.Equal(
+            "CurrencyErrors.InvalidCode",
+            CurrencyErrors.InvalidCode.Code);
+
+        Assert.Equal(
+            "Currency must be a 3-letter ISO code, for example USD.",
+            CurrencyErrors.InvalidCode.Message);
+    }
+
+    [Fact]
+    public void UnsupportedCurrencyError_HasExpectedCodeAndMessage()
+    {
+        Assert.Equal(
+            "Currency.Unsupported",
+            CurrencyErrors.UnsupportedCurrency.Code);
+
+        Assert.Equal(
+            "The specified currency is not supported.",
+            CurrencyErrors.UnsupportedCurrency.Message);
+    }
 }
