@@ -1,0 +1,30 @@
+using OnePlatform.Clearing.Accounts.Application;
+using OnePlatform.Clearing.Accounts.Domain.Enums;
+using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
+using OnePlatform.Clearing.Payments.Application.Abstractions;
+using OnePlatform.Clearing.Shared.Domain.ValueObjects;
+
+public sealed class AccountEligibilityAdapter
+    : IAccountEligibilityProvider
+{
+    private readonly IAccountRepository _accounts;
+
+    public AccountEligibilityAdapter(IAccountRepository accounts)
+    {
+        _accounts = accounts;
+    }
+
+    public async Task<bool> IsEligibleAsync(
+        InstitutionId institutionId,
+        Currency currency,
+        CancellationToken ct)
+    {
+        var status = await _accounts.GetStatusAsync(
+            institutionId,
+            currency,
+            ct
+        );
+
+        return status == AccountStatus.Active;
+    }
+}
