@@ -31,4 +31,11 @@
     <None Remove="tests/**" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Keep Aspire orchestration files outside the API project -->
+    <Compile Remove="onePlatform.AppHost/**/*.cs" />
+    <Content Remove="onePlatform.AppHost/**" />
+    <None Remove="onePlatform.AppHost/**" />
+  </ItemGroup>
+
 </Project>
