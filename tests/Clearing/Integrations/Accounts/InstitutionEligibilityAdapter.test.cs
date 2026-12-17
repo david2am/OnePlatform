@@ -2,13 +2,13 @@
 using NSubstitute;
 
 using OnePlatform.Clearing.Accounts.Application.Abstractions;
-using OnePlatform.Clearing.Composition.Institutions;
 using OnePlatform.Clearing.Institutions.Application;
 using OnePlatform.Clearing.Institutions.Domain.Entities;
 using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
+using OnePlatform.Clearing.Integrations.Accounts;
 using OnePlatform.Clearing.Shared.Domain.ValueObjects;
 
-namespace OnePlatform.Clearing.Composition.Tests.Institutions;
+namespace OnePlatform.Clearing.Tests.Integrations.Institutions;
 
 public class InstitutionEligibilityAdapterTests
 {

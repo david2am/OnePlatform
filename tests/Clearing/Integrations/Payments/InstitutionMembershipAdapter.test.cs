@@ -3,7 +3,7 @@ using OnePlatform.Clearing.Institutions.Application;
 using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
 using OnePlatform.Clearing.Integrations.Payments;
 
-namespace OnePlatform.Clearing.Integrations.Tests.Payments;
+namespace OnePlatform.Clearing.Tests.Integrations.Payments;
 
 public sealed class InstitutionMembershipAdapterTests
 {

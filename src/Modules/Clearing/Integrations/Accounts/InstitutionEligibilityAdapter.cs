@@ -2,7 +2,7 @@ using OnePlatform.Clearing.Accounts.Application.Abstractions;
 using OnePlatform.Clearing.Institutions.Application;
 using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
 
-namespace OnePlatform.Clearing.Composition.Institutions;
+namespace OnePlatform.Clearing.Integrations.Accounts;
 
 public sealed class InstitutionEligibilityAdapter
     : IInstitutionEligibilityProvider

@@ -4,6 +4,7 @@ using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
 using OnePlatform.Clearing.Payments.Application.Abstractions;
 using OnePlatform.Clearing.Shared.Domain.ValueObjects;
 
+namespace OnePlatform.Clearing.Integrations.Payments;
 public sealed class AccountEligibilityAdapter
     : IAccountEligibilityProvider
 {

@@ -7,7 +7,7 @@ using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
 using OnePlatform.Clearing.Integrations.Payments;
 using OnePlatform.Clearing.Shared.Domain.ValueObjects;
 
-namespace OnePlatform.Clearing.Integrations.Tests.Payments;
+namespace OnePlatform.Clearing.Tests.Integrations.Payments;
 
 public class AccountEligibilityAdapterTests
 {
