@@ -33,5 +33,5 @@ public interface IAccountRepository
     InstitutionId institutionId,
     Currency currency,
     CancellationToken ct
-);
+  );
 }

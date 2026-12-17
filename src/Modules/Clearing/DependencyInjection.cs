@@ -13,11 +13,13 @@ using OnePlatform.Clearing.Infrastructure.Persistence.SqlServer;
 using OnePlatform.Clearing.Infrastructure.Persistence.SqlServer.Interceptors;
 using OnePlatform.Clearing.Institutions.Application;
 using OnePlatform.Clearing.Institutions.Infrastructure.Persistence.SqlServer;
+using OnePlatform.Clearing.Integrations.Accounts;
+using OnePlatform.Clearing.Integrations.Payments;
 using OnePlatform.Clearing.Payments.Application;
-using OnePlatform.Clearing.Payments.Application.Validation;
+using OnePlatform.Clearing.Payments.Application.Abstractions;
+using OnePlatform.Clearing.Payments.Application.Validations;
 using OnePlatform.Clearing.Payments.Infrastructure.Persistence.SqlServer;
 using OnePlatform.Clearing.Shared.Application.Abstractions;
-using OnePlatform.Clearing.Composition.Institutions;
 
 namespace OnePlatform.Clearing;
 
@@ -54,12 +56,17 @@ public static class DependencyInjection
     services.AddScoped<IPaymentCheck, MembershipCheck>();
     services.AddScoped<IPaymentCheck, AccountCheck>();
 
+    // payment providers
+    services.AddScoped<IAccountEligibilityProvider, AccountEligibilityAdapter>();
+
+    services.AddScoped<IInstitutionMembershipProvider, InstitutionMembershipAdapter>();
+
     // outbox messages
     services.AddSingleton<ConvertDomainEventsToOutboxMessagesInterceptor>();
     services.AddClearingOutbox(configuration);
 
     // composition providers
-    services.AddScoped<IInstitutionEligibilityProvider, InstitutionEligibilityProvider>();
+    services.AddScoped<IInstitutionEligibilityProvider, InstitutionEligibilityAdapter>();
 
     return services;
   }

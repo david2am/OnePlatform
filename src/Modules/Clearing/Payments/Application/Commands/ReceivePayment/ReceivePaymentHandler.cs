@@ -1,6 +1,6 @@
 using OnePlatform.Clearing.Payments.Application.Errors;
 using OnePlatform.Clearing.Payments.Application.Persistence;
-using OnePlatform.Clearing.Payments.Application.Validation;
+using OnePlatform.Clearing.Payments.Application.Validations;
 using OnePlatform.Clearing.Payments.Domain.Entities;
 using OnePlatform.Clearing.Payments.Domain.Enums;
 using OnePlatform.Clearing.Payments.Domain.ValueObjects;
