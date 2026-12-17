@@ -1,68 +1,106 @@
-using OnePlatform.Clearing.Payments.Domain.Entities;
-using OnePlatform.Clearing.Payments.Domain.ValueObjects;
-using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
-using OnePlatform.Clearing.Shared.Domain.ValueObjects;
+
+using NSubstitute;
+using OnePlatform.Clearing.Payments.Application;
+using OnePlatform.Clearing.Payments.Application.Validations;
 using OnePlatform.Clearing.Payments.Domain.Enums;
 
-namespace OnePlatform.Clearing.Payments.Application.Tests.Validation;
+namespace OnePlatform.Clearing.Tests.Payments.Application.Validations;
 
-internal static class PaymentCheckTestData
+public class DuplicateCheckTests
 {
-    public static Payment CreatePayment()
+    private readonly IPaymentRepository _payments;
+    private readonly DuplicateCheck _sut;
+
+    public DuplicateCheckTests()
     {
-        var currency = Currency.Create("USD").Value;
-        var amount = Money.Create(10_000, currency).Value;
+        _payments = Substitute.For<IPaymentRepository>();
+        _sut = new DuplicateCheck(_payments);
+    }
 
-        var senderInstitutionId = InstitutionId.New();
-        var debtorInstitutionId = InstitutionId.New();
-        var creditorInstitutionId = InstitutionId.New();
+    // ---------- TYPE ----------
 
-        var debtorAccount = AccountNumber.Create("DEBTOR-001").Value;
-        var creditorAccount = AccountNumber.Create("CREDITOR-001").Value;
+    [Fact]
+    public void Type_ShouldBeDuplicate()
+    {
+        Assert.Equal(ValidationCheck.Duplicate, _sut.Type);
+    }
 
-        var debtorName = Name.Create("Debtor").Value;
-        var creditorName = Name.Create("Creditor").Value;
+    // ---------- EXISTING PAYMENT ----------
 
-        var debtor = PaymentParty.Create(
-            debtorAccount,
-            debtorName,
-            debtorInstitutionId
-        ).Value;
+    [Fact]
+    public async Task RunAsync_WhenPaymentAlreadyExists_ShouldReturnFail()
+    {
+        // Arrange
+        var payment = PaymentCheckTestData.CreatePayment();
+        using var cts = new CancellationTokenSource();
 
-        var creditor = PaymentParty.Create(
-            creditorAccount,
-            creditorName,
-            creditorInstitutionId
-        ).Value;
+        _payments.ExistsAsync(
+            payment.SenderInstitutionId,
+            payment.MessageId,
+            cts.Token
+        ).Returns(true);
 
-        var agents = new[]
-        {
-            PaymentAgent.Create(
-                debtorInstitutionId,
-                PaymentAgentRole.DebtorAgent
-            ).Value,
+        // Act
+        var result = await _sut.RunAsync(payment, cts.Token);
 
-            PaymentAgent.Create(
-                creditorInstitutionId,
-                PaymentAgentRole.CreditorAgent
-            ).Value
-        };
+        // Assert
+        Assert.Equal(ValidationOutcome.Fail, result);
 
-        var messageId = MessageId.Create("MSG-TEST-001").Value;
-        var endToEndId = EndToEndId.Create("E2E-TEST-001").Value;
+        await _payments.Received(1).ExistsAsync(
+            payment.SenderInstitutionId,
+            payment.MessageId,
+            cts.Token
+        );
+    }
 
-        var result = Payment.Receive(
-            messageId,
-            endToEndId,
-            amount,
-            senderInstitutionId,
-            debtor,
-            creditor,
-            agents,
-            DateTimeOffset.UtcNow.AddMinutes(-5),
-            DateTimeOffset.UtcNow
+    // ---------- NEW PAYMENT ----------
+
+    [Fact]
+    public async Task RunAsync_WhenPaymentDoesNotExist_ShouldReturnPass()
+    {
+        // Arrange
+        var payment = PaymentCheckTestData.CreatePayment();
+        using var cts = new CancellationTokenSource();
+
+        _payments.ExistsAsync(
+            payment.SenderInstitutionId,
+            payment.MessageId,
+            cts.Token
+        ).Returns(false);
+
+        // Act
+        var result = await _sut.RunAsync(payment, cts.Token);
+
+        // Assert
+        Assert.Equal(ValidationOutcome.Pass, result);
+
+        await _payments.Received(1).ExistsAsync(
+            payment.SenderInstitutionId,
+            payment.MessageId,
+            cts.Token
+        );
+    }
+
+    // ---------- EXCEPTION PROPAGATION ----------
+
+    [Fact]
+    public async Task RunAsync_WhenRepositoryThrows_ShouldPropagateException()
+    {
+        // Arrange
+        var payment = PaymentCheckTestData.CreatePayment();
+        var exception = new InvalidOperationException("Database error.");
+
+        _payments.ExistsAsync(
+            payment.SenderInstitutionId,
+            payment.MessageId,
+            Arg.Any<CancellationToken>()
+        ).Returns(Task.FromException<bool>(exception));
+
+        // Act & Assert
+        var thrown = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _sut.RunAsync(payment, CancellationToken.None)
         );
 
-        return result.Value;
+        Assert.Same(exception, thrown);
     }
 }

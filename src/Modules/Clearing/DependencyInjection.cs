@@ -14,7 +14,7 @@ using OnePlatform.Clearing.Infrastructure.Persistence.SqlServer.Interceptors;
 using OnePlatform.Clearing.Institutions.Application;
 using OnePlatform.Clearing.Institutions.Infrastructure.Persistence.SqlServer;
 using OnePlatform.Clearing.Payments.Application;
-using OnePlatform.Clearing.Payments.Application.Validation;
+using OnePlatform.Clearing.Payments.Application.Validations;
 using OnePlatform.Clearing.Payments.Infrastructure.Persistence.SqlServer;
 using OnePlatform.Clearing.Shared.Application.Abstractions;
 using OnePlatform.Clearing.Composition.Institutions;

@@ -2,7 +2,7 @@ using OnePlatform.Clearing.Payments.Application.Abstractions;
 using OnePlatform.Clearing.Payments.Domain.Entities;
 using OnePlatform.Clearing.Payments.Domain.Enums;
 
-namespace OnePlatform.Clearing.Payments.Application.Validation;
+namespace OnePlatform.Clearing.Payments.Application.Validations;
 
 // One validation done on a payment. Each implementation owns ONE check type
 // and only answers: did it pass or fail?
