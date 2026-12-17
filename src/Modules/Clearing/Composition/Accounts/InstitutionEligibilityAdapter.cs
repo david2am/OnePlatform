@@ -4,12 +4,12 @@ using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
 
 namespace OnePlatform.Clearing.Composition.Institutions;
 
-public sealed class InstitutionEligibilityProvider
+public sealed class InstitutionEligibilityAdapter
     : IInstitutionEligibilityProvider
 {
     private readonly IInstitutionRepository _institutions;
 
-    public InstitutionEligibilityProvider(
+    public InstitutionEligibilityAdapter(
         IInstitutionRepository institutions
     )
     {

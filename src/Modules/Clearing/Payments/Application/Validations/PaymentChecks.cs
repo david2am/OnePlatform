@@ -1,6 +1,4 @@
-using OnePlatform.Clearing.Accounts.Application;
-using OnePlatform.Clearing.Accounts.Domain.Enums;
-using OnePlatform.Clearing.Institutions.Application;
+using OnePlatform.Clearing.Payments.Application.Abstractions;
 using OnePlatform.Clearing.Payments.Domain.Entities;
 using OnePlatform.Clearing.Payments.Domain.Enums;
 
@@ -46,10 +44,11 @@ public sealed class DuplicateCheck : IPaymentCheck
 // ---------------------------------------------------------------------------
 public sealed class MembershipCheck : IPaymentCheck
 {
-  private readonly IInstitutionRepository _institutions;
+  private readonly IInstitutionMembershipProvider _adapter;
 
-  public MembershipCheck(IInstitutionRepository institutions) =>
-    _institutions = institutions;
+  public MembershipCheck(
+    IInstitutionMembershipProvider adapter
+  ) =>  _adapter = adapter;
 
   public ValidationCheck Type => ValidationCheck.Membership;
 
@@ -60,7 +59,7 @@ public sealed class MembershipCheck : IPaymentCheck
     // Every institution in the payment chain must be an active member.
     foreach (var agent in payment.Agents)
     {
-      var isActive = await _institutions.IsActiveMemberAsync(
+      var isActive = await _adapter.IsActiveMemberAsync(
         agent.InstitutionId,
         ct);
 
@@ -77,10 +76,11 @@ public sealed class MembershipCheck : IPaymentCheck
 
 public sealed class AccountCheck : IPaymentCheck
 {
-    private readonly IAccountRepository _accounts;
+    private readonly IAccountEligibilityProvider _adapter;
 
-    public AccountCheck(IAccountRepository accounts) =>
-        _accounts = accounts;
+    public AccountCheck(
+      IAccountEligibilityProvider adapter
+    ) =>  _adapter = adapter;
 
     public ValidationCheck Type => ValidationCheck.Account;
 
@@ -92,13 +92,13 @@ public sealed class AccountCheck : IPaymentCheck
 
         foreach (var agent in payment.Agents)
         {
-            var status = await _accounts.GetStatusAsync(
-                agent.InstitutionId,
-                currency,
-                ct);
+            var isEligible = await _adapter.IsEligibleAsync(
+              agent.InstitutionId,
+              currency,
+              ct
+            );
 
-            // null means it doesn't exist
-            if (status is null || status != AccountStatus.Active)
+            if (!isEligible)
                 return ValidationOutcome.Fail;
         }
 

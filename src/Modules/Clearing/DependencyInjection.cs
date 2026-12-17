@@ -18,6 +18,8 @@ using OnePlatform.Clearing.Payments.Application.Validation;
 using OnePlatform.Clearing.Payments.Infrastructure.Persistence.SqlServer;
 using OnePlatform.Clearing.Shared.Application.Abstractions;
 using OnePlatform.Clearing.Composition.Institutions;
+using OnePlatform.Clearing.Payments.Application.Abstractions;
+using OnePlatform.Clearing.Integrations.Payments;
 
 namespace OnePlatform.Clearing;
 
@@ -54,12 +56,17 @@ public static class DependencyInjection
     services.AddScoped<IPaymentCheck, MembershipCheck>();
     services.AddScoped<IPaymentCheck, AccountCheck>();
 
+    // payment providers
+    services.AddScoped<IAccountEligibilityProvider, AccountEligibilityAdapter>();
+
+    services.AddScoped<IInstitutionMembershipProvider, InstitutionMembershipAdapter>();
+
     // outbox messages
     services.AddSingleton<ConvertDomainEventsToOutboxMessagesInterceptor>();
     services.AddClearingOutbox(configuration);
 
     // composition providers
-    services.AddScoped<IInstitutionEligibilityProvider, InstitutionEligibilityProvider>();
+    services.AddScoped<IInstitutionEligibilityProvider, InstitutionEligibilityAdapter>();
 
     return services;
   }
