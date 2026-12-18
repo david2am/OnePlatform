@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <ProjectReference Include="src\Modules\Clearing\OnePlatform.Clearing.csproj" />
+    <ProjectReference Include="onePlatform.ServiceDefaults\onePlatform.ServiceDefaults.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -32,8 +33,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Keep Aspire orchestration files outside the API project -->
+    <!-- Keep Aspire projects outside the API project -->
     <Compile Remove="onePlatform.AppHost/**/*.cs" />
+    <Compile Remove="onePlatform.ServiceDefaults/**/*.cs" />
+
     <Content Remove="onePlatform.AppHost/**" />
     <None Remove="onePlatform.AppHost/**" />
   </ItemGroup>
