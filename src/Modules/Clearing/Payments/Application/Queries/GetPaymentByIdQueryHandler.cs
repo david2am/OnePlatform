@@ -24,14 +24,17 @@ public sealed class GetPaymentByIdQueryHandler
     using var activity = PaymentTelemetry
       .ActivitySource
       .StartActivity(
-        "GetPaymentById"
+        PaymentTelemetry.Activities.GetPaymentById
       );
-    activity?.SetTag("payment.operation", "get_by_id");
+    activity?.SetTag(PaymentTelemetry.Tags.Operation, "get_by_id");
 
     var idResult = PaymentId.Create(request.Id);
     if (idResult.IsFailure)
     {
-      activity?.SetTag("payment.result", "invalid_id");
+      activity?.SetTag(
+        PaymentTelemetry.Tags.Result,
+        PaymentTelemetry.Results.InvalidId
+      );
       return Result.Failure<PaymentResponse>(idResult.Error);
     }
 
@@ -39,7 +42,10 @@ public sealed class GetPaymentByIdQueryHandler
 
     if (payment is null)
     {
-      activity?.SetTag("payment.result", "not_found");
+      activity?.SetTag(
+        PaymentTelemetry.Tags.Result,
+        PaymentTelemetry.Results.NotFound
+      );
       return Result.Failure<PaymentResponse>(
         PaymentApplicationErrors.PaymentNotFound
       );
@@ -53,7 +59,10 @@ public sealed class GetPaymentByIdQueryHandler
       payment.InitiatedAt
     );
 
-    activity?.SetTag("payment.result", "success");
+    activity?.SetTag(
+      PaymentTelemetry.Tags.Result,
+      PaymentTelemetry.Results.Success
+    );
     return Result.Success(response);
   }
 }
