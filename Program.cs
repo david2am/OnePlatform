@@ -3,10 +3,12 @@ using OnePlatform.Clearing;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Application services
 builder.Services
     .AddClearingApplication()
     .AddClearingInfrastructure(builder.Configuration);
 
+// Other API services
 builder.Services.AddOpenApi();
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
@@ -17,6 +19,9 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.DefaultIgnoreCondition =
             JsonIgnoreCondition.WhenWritingNull;
     });
+
+// Shared infrastructure
+builder.AddServiceDefaults();
 
 var app = builder.Build();
 
@@ -31,6 +36,8 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
+
+app.MapDefaultEndpoints();
 
 app.MapControllers();
 

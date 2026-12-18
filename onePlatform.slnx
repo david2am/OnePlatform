@@ -9,4 +9,5 @@
   </Folder>
   <Project Path="onePlatform.AppHost/onePlatform.AppHost.csproj" />
   <Project Path="onePlatform.csproj" />
+  <Project Path="onePlatform.ServiceDefaults/onePlatform.ServiceDefaults.csproj" />
 </Solution>
