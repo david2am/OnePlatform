@@ -1,9 +1,24 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
-// Register the existing OnePlatform API.
-builder.AddDotnetProject(
-    "api",
-    "../onePlatform.csproj"
+// 1. Define a secret password.
+var sqlPassword = builder.AddParameter(
+    "sql-password",
+    secret: true
 );
+
+// 2. Define SQL Server.
+var sql = builder.AddSqlServer(
+    "sql",
+    password: sqlPassword
+)
+.WithDataVolume();
+
+// 3. Define the application database.
+var clearingDb = sql.AddDatabase("Clearing");
+
+// 4. Register the API and its database dependency.
+builder.AddDotnetProject("api", "../onePlatform.csproj")
+    .WithReference(clearingDb)
+    .WaitFor(clearingDb);
 
 builder.Build().Run();

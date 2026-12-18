@@ -30,7 +30,8 @@ public static class DependencyInjection
     IConfiguration configuration
   )
   {
-    // db connection
+    // Database configuration.
+    // The connection string is provided by the application host (Aspire locally).
     var connectionString =
       configuration.GetConnectionString("Clearing")
       ?? throw new InvalidOperationException("Connection string 'Clearing' was not found.");
@@ -79,5 +80,18 @@ public static class DependencyInjection
       cfg.RegisterServicesFromAssembly(typeof(AssemblyReference).Assembly)
     );
     return services;
+  }
+
+  public static async Task ApplyClearingDatabaseMigrationsAsync(
+    this IServiceProvider services,
+    CancellationToken ct = default
+  )
+  {
+    await using var scope = services.CreateAsyncScope();
+
+    var dbContext = scope.ServiceProvider
+        .GetRequiredService<ClearingDbContext>();
+
+    await dbContext.Database.MigrateAsync(ct);
   }
 }
