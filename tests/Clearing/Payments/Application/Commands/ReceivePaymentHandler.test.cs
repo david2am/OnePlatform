@@ -147,8 +147,10 @@ public sealed class ReceivePaymentHandlerTests
         {
             ShouldListenTo = source =>
                 source.Name == PaymentTelemetry.SourceName,
+
             Sample = (ref ActivityCreationOptions<ActivityContext> _) =>
                 ActivitySamplingResult.AllDataAndRecorded,
+
             ActivityStopped = activity =>
             {
                 if (activity.OperationName == PaymentTelemetry.Activities.ReceivePayment)
@@ -159,6 +161,7 @@ public sealed class ReceivePaymentHandlerTests
         };
 
         ActivitySource.AddActivityListener(listener);
+
         return new ActivityCapture(listener);
     }
 
@@ -266,7 +269,7 @@ public sealed class ReceivePaymentHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WhenCheckThrowsException_ReturnsCheckUnavailableWithoutPersisting()
+    public async Task Handle_WhenPaymentCheckIsUnavailable_ReturnsCheckUnavailableWithoutPersisting()
     {
         // Arrange
         var failingCheck = Substitute.For<IPaymentCheck>();
@@ -285,11 +288,18 @@ public sealed class ReceivePaymentHandlerTests
             CreateCheck(ValidationCheck.Account, ValidationOutcome.Pass)
         );
 
+        var activities = new List<Activity>();
+
         // Act
-        var result = await sut.Handle(
-            CreateCommand(),
-            CancellationToken.None
-        );
+        Result<PaymentId> result;
+
+        using (StartReceivePaymentActivityCapture(activities))
+        {
+            result = await sut.Handle(
+                CreateCommand(),
+                CancellationToken.None
+            );
+        }
 
         // Assert
         Assert.True(result.IsFailure);
@@ -305,6 +315,18 @@ public sealed class ReceivePaymentHandlerTests
 
         await _unitOfWork.DidNotReceiveWithAnyArgs()
             .SaveChangesAsync(default);
+
+        var activity = Assert.Single(activities);
+
+        Assert.Equal(
+            ActivityStatusCode.Error,
+            activity.Status
+        );
+
+        Assert.Contains(
+            activity.Events,
+            e => e.Name == "exception"
+        );
     }
 
     [Fact]
@@ -328,16 +350,33 @@ public sealed class ReceivePaymentHandlerTests
             CreateCheck(ValidationCheck.Account, ValidationOutcome.Pass)
         );
 
+        var activities = new List<Activity>();
+
         // Act & Assert
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            () => sut.Handle(CreateCommand(), cts.Token)
-        );
+        using (StartReceivePaymentActivityCapture(activities))
+        {
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(
+                () => sut.Handle(CreateCommand(), cts.Token)
+            );
+        }
 
         await _payments.DidNotReceiveWithAnyArgs()
             .AddAsync(default!, default);
 
         await _unitOfWork.DidNotReceiveWithAnyArgs()
             .SaveChangesAsync(default);
+
+        var activity = Assert.Single(activities);
+
+        Assert.Equal(
+            ActivityStatusCode.Unset,
+            activity.Status
+        );
+
+        Assert.DoesNotContain(
+            activity.Events,
+            e => e.Name == "exception"
+        );
     }
 
     [Fact]
@@ -412,12 +451,13 @@ public sealed class ReceivePaymentHandlerTests
         ).Returns(_ => Task.FromException<int>(
             new PersistenceConflictException(
                 PaymentPersistenceConstraints.UniquePayment,
-                new PaymentCheckUnavailableException(ValidationCheck.Duplicate)
+                new InvalidOperationException("Unique payment constraint violation")
             )
         ));
 
         // Act
         Result<PaymentId> result;
+
         using (StartReceivePaymentActivityCapture(activities))
         {
             result = await sut.Handle(
@@ -440,10 +480,12 @@ public sealed class ReceivePaymentHandlerTests
             .SaveChangesAsync(Arg.Any<CancellationToken>());
 
         var activity = Assert.Single(activities);
+
         Assert.Equal(
             PaymentTelemetry.Results.Duplicate,
             activity.GetTagItem(PaymentTelemetry.Tags.Result)
         );
+
         Assert.Equal(
             "persistence_conflict",
             activity.GetTagItem(PaymentTelemetry.Tags.DuplicateSource)
@@ -451,10 +493,11 @@ public sealed class ReceivePaymentHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WhenDifferentPersistenceConflictOccurs_PropagatesException()
+    public async Task Handle_WhenDifferentPersistenceConflictOccurs_RecordsErrorAndPropagatesException()
     {
         // Arrange
         var sut = CreateSut(CreatePassingChecks());
+        var activities = new List<Activity>();
 
         _unitOfWork.SaveChangesAsync(
             Arg.Any<CancellationToken>()
@@ -465,16 +508,32 @@ public sealed class ReceivePaymentHandlerTests
             )
         ));
 
-        // Act & Assert
-        await Assert.ThrowsAsync<PersistenceConflictException>(
-            () => sut.Handle(CreateCommand(), CancellationToken.None)
-        );
+        // Act
+        using (StartReceivePaymentActivityCapture(activities))
+        {
+            await Assert.ThrowsAsync<PersistenceConflictException>(
+                () => sut.Handle(CreateCommand(), CancellationToken.None)
+            );
+        }
 
+        // Assert
         await _payments.Received(1)
             .AddAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
 
         await _unitOfWork.Received(1)
             .SaveChangesAsync(Arg.Any<CancellationToken>());
+
+        var activity = Assert.Single(activities);
+
+        Assert.Equal(
+            ActivityStatusCode.Error,
+            activity.Status
+        );
+
+        Assert.Contains(
+            activity.Events,
+            e => e.Name == "exception"
+        );
     }
 
     [Fact]
@@ -512,33 +571,61 @@ public sealed class ReceivePaymentHandlerTests
     public async Task Handle_WhenPaymentIsDuplicate_StopsAndDoesNotPersistWithCheckSource()
     {
         // Arrange
-        var membership = CreateCheck(ValidationCheck.Membership, ValidationOutcome.Pass);
-        var account = CreateCheck(ValidationCheck.Account, ValidationOutcome.Pass);
-        var duplicate = CreateCheck(ValidationCheck.Duplicate, ValidationOutcome.Fail);
+        var membership = CreateCheck(
+            ValidationCheck.Membership,
+            ValidationOutcome.Pass
+        );
+
+        var account = CreateCheck(
+            ValidationCheck.Account,
+            ValidationOutcome.Pass
+        );
+
+        var duplicate = CreateCheck(
+            ValidationCheck.Duplicate,
+            ValidationOutcome.Fail
+        );
+
         var sut = CreateSut(membership, account, duplicate);
         var activities = new List<Activity>();
 
         // Act
         Result<PaymentId> result;
+
         using (StartReceivePaymentActivityCapture(activities))
         {
-            result = await sut.Handle(CreateCommand(), CancellationToken.None);
+            result = await sut.Handle(
+                CreateCommand(),
+                CancellationToken.None
+            );
         }
 
         // Assert
         Assert.True(result.IsFailure);
-        Assert.Equal(PaymentApplicationErrors.PaymentAlreadyExists, result.Error);
+        Assert.Equal(
+            PaymentApplicationErrors.PaymentAlreadyExists,
+            result.Error
+        );
 
-        await membership.DidNotReceiveWithAnyArgs().RunAsync(default!, default);
-        await account.DidNotReceiveWithAnyArgs().RunAsync(default!, default);
-        await _payments.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
-        await _unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+        await membership.DidNotReceiveWithAnyArgs()
+            .RunAsync(default!, default);
+
+        await account.DidNotReceiveWithAnyArgs()
+            .RunAsync(default!, default);
+
+        await _payments.DidNotReceiveWithAnyArgs()
+            .AddAsync(default!, default);
+
+        await _unitOfWork.DidNotReceiveWithAnyArgs()
+            .SaveChangesAsync(default);
 
         var activity = Assert.Single(activities);
+
         Assert.Equal(
             PaymentTelemetry.Results.Duplicate,
             activity.GetTagItem(PaymentTelemetry.Tags.Result)
         );
+
         Assert.Equal(
             "check",
             activity.GetTagItem(PaymentTelemetry.Tags.DuplicateSource)
@@ -546,18 +633,53 @@ public sealed class ReceivePaymentHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WhenCheckThrowsUnexpectedException_PropagatesIt()
+    public async Task Handle_WhenCheckThrowsUnexpectedException_RecordsErrorAndPropagatesIt()
     {
-        var check = CreateCheck(ValidationCheck.Duplicate, ValidationOutcome.Pass);
-        check.RunAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>())
-            .Returns(_ => Task.FromException<ValidationOutcome>(
-                new InvalidOperationException("Bug")));
+        // Arrange
+        var check = CreateCheck(
+            ValidationCheck.Duplicate,
+            ValidationOutcome.Pass
+        );
+
+        check.RunAsync(
+            Arg.Any<Payment>(),
+            Arg.Any<CancellationToken>()
+        ).Returns(_ => Task.FromException<ValidationOutcome>(
+            new InvalidOperationException("Bug")
+        ));
+
         var sut = CreateSut(check);
+        var activities = new List<Activity>();
 
-        await Assert.ThrowsAsync<InvalidOperationException>(
-            () => sut.Handle(CreateCommand(), CancellationToken.None));
+        // Act
+        using (StartReceivePaymentActivityCapture(activities))
+        {
+            await Assert.ThrowsAsync<InvalidOperationException>(
+                () => sut.Handle(
+                    CreateCommand(),
+                    CancellationToken.None
+                )
+            );
+        }
 
-        await _unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+        // Assert
+        var activity = Assert.Single(activities);
+
+        Assert.Equal(
+            ActivityStatusCode.Error,
+            activity.Status
+        );
+
+        Assert.Contains(
+            activity.Events,
+            e => e.Name == "exception"
+        );
+
+        await _payments.DidNotReceiveWithAnyArgs()
+            .AddAsync(default!, default);
+
+        await _unitOfWork.DidNotReceiveWithAnyArgs()
+            .SaveChangesAsync(default);
     }
 
     private sealed class FixedTimeProvider : TimeProvider

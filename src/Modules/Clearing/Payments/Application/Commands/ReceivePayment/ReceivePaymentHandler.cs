@@ -44,6 +44,27 @@ public sealed class ReceivePaymentHandler : ICommandHandler<ReceivePaymentComman
       .StartActivity(PaymentTelemetry.Activities.ReceivePayment);
     activity?.SetTag(PaymentTelemetry.Tags.Operation, "receive");
 
+    try
+    {
+      return await HandleCoreAsync(command, activity, ct);
+    }
+    catch (OperationCanceledException) when (ct.IsCancellationRequested)
+    {
+      throw;
+    }
+    catch (Exception ex)
+    {
+      ActivityException.RecordException(activity, ex);
+      _logger.LogError(ex, "Unexpected error receiving payment.");
+      throw;
+    }
+  }
+
+  private async Task<Result<PaymentId>> HandleCoreAsync(
+    ReceivePaymentCommand command,
+    Activity? activity,
+    CancellationToken ct)
+  {
     var receivedAt = _timeProvider.GetUtcNow();
 
     // TODO: add a FundsCheck (IPaymentCheck) for debtor funds.
@@ -89,7 +110,6 @@ public sealed class ReceivePaymentHandler : ICommandHandler<ReceivePaymentComman
       return Result.Failure<PaymentId>(validation.Error);
     }
 
-
     // Step 3: save once. The payment is now Validated or Rejected.
     await _payments.AddAsync(payment, ct);
 
@@ -106,9 +126,6 @@ public sealed class ReceivePaymentHandler : ICommandHandler<ReceivePaymentComman
       return Result.Failure<PaymentId>(PaymentApplicationErrors.PaymentAlreadyExists);
     }
 
-
-    // Success means "received and processed".
-    // Accepted or rejected is in payment.Status.
     activity?.SetTag(PaymentTelemetry.Tags.Result, PaymentTelemetry.Results.Success);
     activity?.SetTag(
       PaymentTelemetry.Tags.Status,
@@ -159,12 +176,12 @@ public sealed class ReceivePaymentHandler : ICommandHandler<ReceivePaymentComman
     }
     catch (PaymentCheckUnavailableException ex)
     {
-      activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
-      activity?.AddException(ex);
+      ActivityException.RecordException(activity, ex);
       _logger.LogError(ex, "Payment check {Check} is unavailable.", check.Type);
 
       return Result.Failure<ValidationOutcome>(
         PaymentApplicationErrors.CheckUnavailable(check.Type));
     }
   }
+
 }

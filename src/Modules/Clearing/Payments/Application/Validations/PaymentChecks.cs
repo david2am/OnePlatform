@@ -1,4 +1,5 @@
 using OnePlatform.Clearing.Payments.Application.Abstractions;
+using OnePlatform.Clearing.Payments.Application.Exceptions;
 using OnePlatform.Clearing.Payments.Domain.Entities;
 using OnePlatform.Clearing.Payments.Domain.Enums;
 
@@ -14,6 +15,7 @@ public interface IPaymentCheck
 
 public sealed class PaymentCheckUnavailableException : Exception
 {
+  public ValidationCheck Check { get; }
   public PaymentCheckUnavailableException(
     ValidationCheck check,
     Exception? innerException = null)
@@ -21,8 +23,6 @@ public sealed class PaymentCheckUnavailableException : Exception
   {
     Check = check;
   }
-
-  public ValidationCheck Check { get; }
 }
 
 internal static class CheckHelpers
@@ -31,12 +31,15 @@ internal static class CheckHelpers
   // An empty list passes, so Payment.Receive must require agents.
   public static async Task<ValidationOutcome> AllAsync<T>(
     IEnumerable<T> items,
-    Func<T, Task<bool>> isValid)
+    Func<T, CancellationToken, Task<bool>> isValid,
+    CancellationToken ct)
   {
     foreach (var item in items)
     {
-      if (!await isValid(item))
-        return ValidationOutcome.Fail;
+        ct.ThrowIfCancellationRequested();
+
+        if (!await isValid(item, ct))
+            return ValidationOutcome.Fail;
     }
 
     return ValidationOutcome.Pass;
@@ -51,15 +54,28 @@ public sealed class DuplicateCheck : IPaymentCheck
 
   public ValidationCheck Type => ValidationCheck.Duplicate;
 
-  public async Task<ValidationOutcome> RunAsync(Payment payment, CancellationToken ct)
-  {
-    var alreadyExists = await _payments.ExistsAsync(
-      payment.SenderInstitutionId,
-      payment.MessageId,
-      ct);
+  public async Task<ValidationOutcome> RunAsync(
+    Payment payment,
+    CancellationToken ct)
+{
+    try
+    {
+        var exists = await _payments.ExistsAsync(
+            payment.SenderInstitutionId,
+            payment.MessageId,
+            ct);
 
-    return alreadyExists ? ValidationOutcome.Fail : ValidationOutcome.Pass;
-  }
+        return exists
+            ? ValidationOutcome.Fail
+            : ValidationOutcome.Pass;
+    }
+    catch (PaymentDependencyUnavailableException ex)
+    {
+      throw new PaymentCheckUnavailableException(
+          Type,
+          ex);
+    }
+}
 }
 
 // Every institution in the payment chain must be an active member.
@@ -71,10 +87,22 @@ public sealed class MembershipCheck : IPaymentCheck
 
   public ValidationCheck Type => ValidationCheck.Membership;
 
-  public Task<ValidationOutcome> RunAsync(Payment payment, CancellationToken ct) =>
-    CheckHelpers.AllAsync(
-      payment.Agents.Select(a => a.InstitutionId).Distinct(),
-      id => _adapter.IsActiveMemberAsync(id, ct));
+  public async Task<ValidationOutcome> RunAsync(
+    Payment payment,
+    CancellationToken ct)
+  {
+    try
+    {
+      return await CheckHelpers.AllAsync(
+          payment.Agents.Select(a => a.InstitutionId).Distinct(),
+          (id, token) => _adapter.IsActiveMemberAsync(id, token),
+          ct);
+    }
+    catch (PaymentDependencyUnavailableException ex)
+    {
+        throw new PaymentCheckUnavailableException(Type, ex);
+    }
+  }
 }
 
 // Every institution must have an eligible account in the payment currency.
@@ -86,8 +114,23 @@ public sealed class AccountCheck : IPaymentCheck
 
   public ValidationCheck Type => ValidationCheck.Account;
 
-  public Task<ValidationOutcome> RunAsync(Payment payment, CancellationToken ct) =>
-    CheckHelpers.AllAsync(
-      payment.Agents.Select(a => a.InstitutionId).Distinct(),
-      id => _adapter.IsEligibleAsync(id, payment.Amount.Currency, ct));
+  public async Task<ValidationOutcome> RunAsync(
+    Payment payment,
+    CancellationToken ct)
+  {
+    try
+    {
+      return await CheckHelpers.AllAsync(
+        payment.Agents.Select(a => a.InstitutionId).Distinct(),
+        (id, token) => _adapter.IsEligibleAsync(
+            id,
+            payment.Amount.Currency,
+            token),
+        ct);
+    }
+    catch (PaymentDependencyUnavailableException ex)
+    {
+        throw new PaymentCheckUnavailableException(Type, ex);
+    }
+  }
 }

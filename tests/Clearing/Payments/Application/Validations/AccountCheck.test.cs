@@ -1,7 +1,7 @@
-
 using NSubstitute;
 
 using OnePlatform.Clearing.Payments.Application.Abstractions;
+using OnePlatform.Clearing.Payments.Application.Exceptions;
 using OnePlatform.Clearing.Payments.Application.Validations;
 using OnePlatform.Clearing.Payments.Domain.Enums;
 
@@ -126,10 +126,39 @@ public class AccountCheckTests
         );
     }
 
-    // ---------- EXCEPTION PROPAGATION ----------
+    // ---------- DEPENDENCY UNAVAILABLE ----------
 
     [Fact]
-    public async Task RunAsync_WhenProviderThrows_ShouldPropagateException()
+    public async Task RunAsync_WhenProviderIsUnavailable_ShouldThrowPaymentCheckUnavailableException()
+    {
+        // Arrange
+        var payment = PaymentCheckTestData.CreatePayment();
+        var firstAgent = payment.Agents.First();
+
+        var dependencyException = new PaymentDependencyUnavailableException(
+            "Account eligibility dependency is unavailable."
+        );
+
+        _provider.IsEligibleAsync(
+            firstAgent.InstitutionId,
+            payment.Amount.Currency,
+            Arg.Any<CancellationToken>()
+        ).Returns(Task.FromException<bool>(dependencyException));
+
+        // Act
+        var thrown = await Assert.ThrowsAsync<PaymentCheckUnavailableException>(
+            () => _sut.RunAsync(payment, CancellationToken.None)
+        );
+
+        // Assert
+        Assert.Equal(ValidationCheck.Account, thrown.Check);
+        Assert.Same(dependencyException, thrown.InnerException);
+    }
+
+    // ---------- UNEXPECTED EXCEPTION ----------
+
+    [Fact]
+    public async Task RunAsync_WhenProviderThrowsUnexpectedException_ShouldPropagateException()
     {
         // Arrange
         var payment = PaymentCheckTestData.CreatePayment();
@@ -143,11 +172,37 @@ public class AccountCheckTests
             Arg.Any<CancellationToken>()
         ).Returns(Task.FromException<bool>(exception));
 
-        // Act & Assert
+        // Act
         var thrown = await Assert.ThrowsAsync<InvalidOperationException>(
             () => _sut.RunAsync(payment, CancellationToken.None)
         );
 
+        // Assert
         Assert.Same(exception, thrown);
+    }
+
+    // ---------- CANCELLATION ----------
+
+    [Fact]
+    public async Task RunAsync_WhenProviderIsCancelled_ShouldPropagateCancellation()
+    {
+        // Arrange
+        var payment = PaymentCheckTestData.CreatePayment();
+
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+
+        var firstAgent = payment.Agents.First();
+
+        _provider.IsEligibleAsync(
+            firstAgent.InstitutionId,
+            payment.Amount.Currency,
+            cts.Token
+        ).Returns(_ => Task.FromCanceled<bool>(cts.Token));
+
+        // Act & Assert
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => _sut.RunAsync(payment, cts.Token)
+        );
     }
 }
