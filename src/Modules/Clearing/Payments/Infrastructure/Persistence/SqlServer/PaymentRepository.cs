@@ -4,6 +4,8 @@ using OnePlatform.Clearing.Payments.Application;
 using OnePlatform.Clearing.Payments.Domain.Entities;
 using OnePlatform.Clearing.Payments.Domain.ValueObjects;
 using OnePlatform.Clearing.Infrastructure.Persistence.SqlServer;
+using Microsoft.Data.SqlClient;
+using OnePlatform.Clearing.Payments.Application.Exceptions;
 
 namespace OnePlatform.Clearing.Payments.Infrastructure.Persistence.SqlServer;
 
@@ -35,10 +37,22 @@ internal class PaymentRepository : IPaymentRepository
     InstitutionId institutionId,
     MessageId messageId,
     CancellationToken ct
-  ) => await _context.Payments
-      .AnyAsync(
-            p => p.SenderInstitutionId == institutionId
-                && p.MessageId == messageId,
-            ct
-        );
+  )
+  {
+    try
+    {
+      return await _context.Payments
+        .AnyAsync(
+              p => p.SenderInstitutionId == institutionId
+                  && p.MessageId == messageId,
+              ct
+          );
+    }
+    catch (SqlException ex) when (!ct.IsCancellationRequested)
+    {
+        throw new PaymentDependencyUnavailableException(
+          "The payment persistence dependency is unavailable.",
+          ex);
+    }
+  }
 }

@@ -1,7 +1,9 @@
+using Microsoft.Data.SqlClient;
 using OnePlatform.Clearing.Accounts.Application;
 using OnePlatform.Clearing.Accounts.Domain.Enums;
 using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
 using OnePlatform.Clearing.Payments.Application.Abstractions;
+using OnePlatform.Clearing.Payments.Application.Exceptions;
 using OnePlatform.Clearing.Shared.Domain.ValueObjects;
 
 namespace OnePlatform.Clearing.Integrations.Payments;
@@ -20,12 +22,20 @@ public sealed class AccountEligibilityAdapter
         Currency currency,
         CancellationToken ct)
     {
-        var status = await _accounts.GetStatusAsync(
-            institutionId,
-            currency,
-            ct
-        );
+        try
+        {
+            var status = await _accounts.GetStatusAsync(
+                institutionId,
+                currency,
+                ct);
 
-        return status == AccountStatus.Active;
+            return status == AccountStatus.Active;
+        }
+        catch (SqlException ex)
+        {
+            throw new PaymentDependencyUnavailableException(
+                "Account eligibility dependency is unavailable.",
+                ex);
+        }
     }
 }
