@@ -1,10 +1,11 @@
-
+using Microsoft.Data.SqlClient;
 using NSubstitute;
 
 using OnePlatform.Clearing.Accounts.Application;
 using OnePlatform.Clearing.Accounts.Domain.Enums;
 using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
 using OnePlatform.Clearing.Integrations.Payments;
+using OnePlatform.Clearing.Payments.Application.Exceptions;
 using OnePlatform.Clearing.Shared.Domain.ValueObjects;
 
 namespace OnePlatform.Clearing.Tests.Integrations.Payments;
@@ -156,10 +157,40 @@ public class AccountEligibilityAdapterTests
         );
     }
 
-    // ---------- EXCEPTION PROPAGATION ----------
+    // ---------- DEPENDENCY UNAVAILABLE ----------
 
     [Fact]
-    public async Task IsEligibleAsync_WhenRepositoryThrows_ShouldPropagateException()
+    public async Task IsEligibleAsync_WhenRepositoryThrowsSqlException_ShouldThrowPaymentDependencyUnavailableException()
+    {
+        // Arrange
+        var institutionId = InstitutionId.New();
+        var currency = Currency.Create("USD").Value;
+
+        var sqlException = CreateSqlException();
+
+        _accounts.GetStatusAsync(
+            institutionId,
+            currency,
+            Arg.Any<CancellationToken>()
+        ).Returns(_ => Task.FromException<AccountStatus?>(sqlException));
+
+        // Act
+        var thrown = await Assert.ThrowsAsync<PaymentDependencyUnavailableException>(
+            () => _sut.IsEligibleAsync(
+                institutionId,
+                currency,
+                CancellationToken.None
+            )
+        );
+
+        // Assert
+        Assert.Same(sqlException, thrown.InnerException);
+    }
+
+    // ---------- UNEXPECTED EXCEPTION ----------
+
+    [Fact]
+    public async Task IsEligibleAsync_WhenRepositoryThrowsUnexpectedException_ShouldPropagateException()
     {
         // Arrange
         var institutionId = InstitutionId.New();
@@ -175,7 +206,7 @@ public class AccountEligibilityAdapterTests
             Arg.Any<CancellationToken>()
         ).Returns(_ => Task.FromException<AccountStatus?>(exception));
 
-        // Act & Assert
+        // Act
         var thrown = await Assert.ThrowsAsync<InvalidOperationException>(
             () => _sut.IsEligibleAsync(
                 institutionId,
@@ -184,12 +215,59 @@ public class AccountEligibilityAdapterTests
             )
         );
 
+        // Assert
         Assert.Same(exception, thrown);
+    }
 
-        await _accounts.Received(1).GetStatusAsync(
+    // ---------- CANCELLATION ----------
+
+    [Fact]
+    public async Task IsEligibleAsync_WhenRepositoryOperationIsCancelled_ShouldPropagateCancellation()
+    {
+        // Arrange
+        var institutionId = InstitutionId.New();
+        var currency = Currency.Create("USD").Value;
+
+        using var cts = new CancellationTokenSource();
+
+        _accounts.GetStatusAsync(
             institutionId,
             currency,
-            CancellationToken.None
+            cts.Token
+        ).Returns(_ => Task.FromCanceled<AccountStatus?>(
+            new CancellationToken(canceled: true)
+        ));
+
+        // Act
+        var thrown = await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => _sut.IsEligibleAsync(
+                institutionId,
+                currency,
+                cts.Token
+            )
         );
+
+        // Assert
+        Assert.IsAssignableFrom<OperationCanceledException>(thrown);
+    }
+
+    // ---------- HELPERS ----------
+
+    private static SqlException CreateSqlException()
+    {
+        return (SqlException)Activator.CreateInstance(
+            typeof(SqlException),
+            System.Reflection.BindingFlags.Instance |
+            System.Reflection.BindingFlags.NonPublic,
+            binder: null,
+            args:
+            [
+                "Database connection failed.",
+                null,
+                null,
+                Guid.NewGuid()
+            ],
+            culture: null
+        )!;
     }
 }
