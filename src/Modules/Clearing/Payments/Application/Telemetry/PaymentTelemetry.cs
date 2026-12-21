@@ -17,6 +17,7 @@ public static class PaymentTelemetry
     {
         public const string Operation = "oneplatform.payment.operation";
         public const string Result = "oneplatform.payment.result";
+        public const string DuplicateSource = "oneplatform.payment.duplicate.source";
         public const string Validations = "oneplatform.payment.validation.checks.configured";
         public const string Status = "oneplatform.payment.status";
     }

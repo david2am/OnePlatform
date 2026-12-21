@@ -4,8 +4,7 @@ using OnePlatform.Clearing.Payments.Domain.Enums;
 
 namespace OnePlatform.Clearing.Payments.Application.Validations;
 
-// One validation done on a payment. Each implementation owns ONE check type
-// and only answers: did it pass or fail?
+// Each implementation owns ONE check type and only answers: pass or fail?
 public interface IPaymentCheck
 {
   ValidationCheck Type { get; }
@@ -13,9 +12,37 @@ public interface IPaymentCheck
   Task<ValidationOutcome> RunAsync(Payment payment, CancellationToken ct);
 }
 
-// ---------------------------------------------------------------------------
-// Duplicate
-// ---------------------------------------------------------------------------
+public sealed class PaymentCheckUnavailableException : Exception
+{
+  public PaymentCheckUnavailableException(
+    ValidationCheck check,
+    Exception? innerException = null)
+    : base($"Payment check '{check}' is unavailable.", innerException)
+  {
+    Check = check;
+  }
+
+  public ValidationCheck Check { get; }
+}
+
+internal static class CheckHelpers
+{
+  // Passes only if every item is valid. Stops at the first invalid one.
+  // An empty list passes, so Payment.Receive must require agents.
+  public static async Task<ValidationOutcome> AllAsync<T>(
+    IEnumerable<T> items,
+    Func<T, Task<bool>> isValid)
+  {
+    foreach (var item in items)
+    {
+      if (!await isValid(item))
+        return ValidationOutcome.Fail;
+    }
+
+    return ValidationOutcome.Pass;
+  }
+}
+
 public sealed class DuplicateCheck : IPaymentCheck
 {
   private readonly IPaymentRepository _payments;
@@ -24,84 +51,43 @@ public sealed class DuplicateCheck : IPaymentCheck
 
   public ValidationCheck Type => ValidationCheck.Duplicate;
 
-  public async Task<ValidationOutcome> RunAsync(
-    Payment payment,
-    CancellationToken ct)
+  public async Task<ValidationOutcome> RunAsync(Payment payment, CancellationToken ct)
   {
     var alreadyExists = await _payments.ExistsAsync(
       payment.SenderInstitutionId,
       payment.MessageId,
       ct);
 
-    return alreadyExists
-      ? ValidationOutcome.Fail
-      : ValidationOutcome.Pass;
+    return alreadyExists ? ValidationOutcome.Fail : ValidationOutcome.Pass;
   }
 }
 
-// ---------------------------------------------------------------------------
-// Membership
-// ---------------------------------------------------------------------------
+// Every institution in the payment chain must be an active member.
 public sealed class MembershipCheck : IPaymentCheck
 {
   private readonly IInstitutionMembershipProvider _adapter;
 
-  public MembershipCheck(
-    IInstitutionMembershipProvider adapter
-  ) =>  _adapter = adapter;
+  public MembershipCheck(IInstitutionMembershipProvider adapter) => _adapter = adapter;
 
   public ValidationCheck Type => ValidationCheck.Membership;
 
-  public async Task<ValidationOutcome> RunAsync(
-    Payment payment,
-    CancellationToken ct)
-  {
-    // Every institution in the payment chain must be an active member.
-    foreach (var agent in payment.Agents)
-    {
-      var isActive = await _adapter.IsActiveMemberAsync(
-        agent.InstitutionId,
-        ct);
-
-      if (!isActive)
-        return ValidationOutcome.Fail;
-    }
-
-    return ValidationOutcome.Pass;
-  }
+  public Task<ValidationOutcome> RunAsync(Payment payment, CancellationToken ct) =>
+    CheckHelpers.AllAsync(
+      payment.Agents.Select(a => a.InstitutionId).Distinct(),
+      id => _adapter.IsActiveMemberAsync(id, ct));
 }
-// ---------------------------------------------------------------------------
-// Validate that Account Exists & is Active
-// ---------------------------------------------------------------------------
 
+// Every institution must have an eligible account in the payment currency.
 public sealed class AccountCheck : IPaymentCheck
 {
-    private readonly IAccountEligibilityProvider _adapter;
+  private readonly IAccountEligibilityProvider _adapter;
 
-    public AccountCheck(
-      IAccountEligibilityProvider adapter
-    ) =>  _adapter = adapter;
+  public AccountCheck(IAccountEligibilityProvider adapter) => _adapter = adapter;
 
-    public ValidationCheck Type => ValidationCheck.Account;
+  public ValidationCheck Type => ValidationCheck.Account;
 
-    public async Task<ValidationOutcome> RunAsync(
-        Payment payment,
-        CancellationToken ct)
-    {
-        var currency = payment.Amount.Currency;
-
-        foreach (var agent in payment.Agents)
-        {
-            var isEligible = await _adapter.IsEligibleAsync(
-              agent.InstitutionId,
-              currency,
-              ct
-            );
-
-            if (!isEligible)
-                return ValidationOutcome.Fail;
-        }
-
-        return ValidationOutcome.Pass;
-    }
+  public Task<ValidationOutcome> RunAsync(Payment payment, CancellationToken ct) =>
+    CheckHelpers.AllAsync(
+      payment.Agents.Select(a => a.InstitutionId).Distinct(),
+      id => _adapter.IsEligibleAsync(id, payment.Amount.Currency, ct));
 }

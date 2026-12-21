@@ -1,16 +1,19 @@
-
+using System.Diagnostics;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
 using OnePlatform.Clearing.Payments.Application;
 using OnePlatform.Clearing.Payments.Application.Commands;
 using OnePlatform.Clearing.Payments.Application.Errors;
 using OnePlatform.Clearing.Payments.Application.Persistence;
+using OnePlatform.Clearing.Payments.Application.Telemetry;
 using OnePlatform.Clearing.Payments.Application.Validations;
 using OnePlatform.Clearing.Payments.Domain.Entities;
 using OnePlatform.Clearing.Payments.Domain.Enums;
 using OnePlatform.Clearing.Payments.Domain.ValueObjects;
 using OnePlatform.Clearing.Shared.Application.Abstractions;
 using OnePlatform.Clearing.Shared.Application.Exceptions;
+using OnePlatform.Clearing.Shared.Domain.Results;
 using OnePlatform.Clearing.Shared.Domain.ValueObjects;
 
 namespace OnePlatform.Clearing.Tests.Payments.Application.Commands;
@@ -42,54 +45,56 @@ public sealed class ReceivePaymentHandlerTests
             _payments,
             _unitOfWork,
             _timeProvider,
-            checks
+            checks,
+            NullLogger<ReceivePaymentHandler>.Instance
         );
     }
 
-  private static Money CreateAmount() =>
-    Money.Create(
-        10_000,
-        Currency.Create("USD").Value
-    ).Value;
+    private static Money CreateAmount() =>
+        Money.Create(
+            10_000,
+            Currency.Create("USD").Value
+        ).Value;
 
-  private static ReceivePaymentCommand CreateCommand(
-    Money? amount = null)
-  {
-      var debtor = CreateParty(
-          DebtorInstitutionId,
-          "DEBTOR-001",
-          "Debtor Customer"
-      );
+    private static ReceivePaymentCommand CreateCommand(
+        Money? amount = null)
+    {
+        var debtor = CreateParty(
+            DebtorInstitutionId,
+            "DEBTOR-001",
+            "Debtor Customer"
+        );
 
-      var creditor = CreateParty(
-          CreditorInstitutionId,
-          "CREDITOR-001",
-          "Creditor Customer"
-      );
+        var creditor = CreateParty(
+            CreditorInstitutionId,
+            "CREDITOR-001",
+            "Creditor Customer"
+        );
 
-      var agents = new[]
-      {
-          CreateAgent(
-              DebtorInstitutionId,
-              PaymentAgentRole.DebtorAgent
-          ),
-          CreateAgent(
-              CreditorInstitutionId,
-              PaymentAgentRole.CreditorAgent
-          )
-      };
+        var agents = new[]
+        {
+            CreateAgent(
+                DebtorInstitutionId,
+                PaymentAgentRole.DebtorAgent
+            ),
+            CreateAgent(
+                CreditorInstitutionId,
+                PaymentAgentRole.CreditorAgent
+            )
+        };
 
-      return new ReceivePaymentCommand(
-          MessageId.Create("MSG-001").Value,
-          EndToEndId.Create("E2E-001").Value,
-          amount ?? CreateAmount(),
-          DebtorInstitutionId,
-          debtor,
-          creditor,
-          agents,
-          ReceivedAt.AddMinutes(-5)
-      );
+        return new ReceivePaymentCommand(
+            MessageId.Create("MSG-001").Value,
+            EndToEndId.Create("E2E-001").Value,
+            amount ?? CreateAmount(),
+            DebtorInstitutionId,
+            debtor,
+            creditor,
+            agents,
+            ReceivedAt.AddMinutes(-5)
+        );
     }
+
     private static PaymentParty CreateParty(
         InstitutionId institutionId,
         string accountNumber,
@@ -135,6 +140,28 @@ public sealed class ReceivePaymentHandlerTests
         ];
     }
 
+    private static ActivityCapture StartReceivePaymentActivityCapture(
+        List<Activity> capturedActivities)
+    {
+        var listener = new ActivityListener
+        {
+            ShouldListenTo = source =>
+                source.Name == PaymentTelemetry.SourceName,
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) =>
+                ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStopped = activity =>
+            {
+                if (activity.OperationName == PaymentTelemetry.Activities.ReceivePayment)
+                {
+                    capturedActivities.Add(activity);
+                }
+            }
+        };
+
+        ActivitySource.AddActivityListener(listener);
+        return new ActivityCapture(listener);
+    }
+
     [Fact]
     public async Task Handle_WhenAllChecksPass_ReturnsPaymentIdAndPersistsValidatedPayment()
     {
@@ -177,8 +204,8 @@ public sealed class ReceivePaymentHandlerTests
         // Arrange
         var checks = new[]
         {
-            CreateCheck(ValidationCheck.Duplicate, ValidationOutcome.Fail),
-            CreateCheck(ValidationCheck.Membership, ValidationOutcome.Pass),
+            CreateCheck(ValidationCheck.Duplicate, ValidationOutcome.Pass),
+            CreateCheck(ValidationCheck.Membership, ValidationOutcome.Fail),
             CreateCheck(ValidationCheck.Account, ValidationOutcome.Pass)
         };
 
@@ -211,9 +238,9 @@ public sealed class ReceivePaymentHandlerTests
         // Arrange
         var checks = new[]
         {
-            CreateCheck(ValidationCheck.Duplicate, ValidationOutcome.Fail),
+            CreateCheck(ValidationCheck.Duplicate, ValidationOutcome.Pass),
             CreateCheck(ValidationCheck.Membership, ValidationOutcome.Fail),
-            CreateCheck(ValidationCheck.Account, ValidationOutcome.Pass)
+            CreateCheck(ValidationCheck.Account, ValidationOutcome.Fail)
         };
 
         var sut = CreateSut(checks);
@@ -249,7 +276,7 @@ public sealed class ReceivePaymentHandlerTests
             Arg.Any<Payment>(),
             Arg.Any<CancellationToken>()
         ).Returns(_ => Task.FromException<ValidationOutcome>(
-            new InvalidOperationException("Database unavailable")
+            new PaymentCheckUnavailableException(ValidationCheck.Duplicate)
         ));
 
         var sut = CreateSut(
@@ -374,25 +401,30 @@ public sealed class ReceivePaymentHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WhenUniquePaymentConstraintIsViolated_ReturnsPaymentAlreadyExists()
+    public async Task Handle_WhenUniquePaymentConstraintIsViolated_ReturnsPaymentAlreadyExistsWithPersistenceConflictSource()
     {
         // Arrange
         var sut = CreateSut(CreatePassingChecks());
+        var activities = new List<Activity>();
 
         _unitOfWork.SaveChangesAsync(
             Arg.Any<CancellationToken>()
         ).Returns(_ => Task.FromException<int>(
             new PersistenceConflictException(
                 PaymentPersistenceConstraints.UniquePayment,
-                new InvalidOperationException("Unique constraint violation")
+                new PaymentCheckUnavailableException(ValidationCheck.Duplicate)
             )
         ));
 
         // Act
-        var result = await sut.Handle(
-            CreateCommand(),
-            CancellationToken.None
-        );
+        Result<PaymentId> result;
+        using (StartReceivePaymentActivityCapture(activities))
+        {
+            result = await sut.Handle(
+                CreateCommand(),
+                CancellationToken.None
+            );
+        }
 
         // Assert
         Assert.True(result.IsFailure);
@@ -406,6 +438,16 @@ public sealed class ReceivePaymentHandlerTests
 
         await _unitOfWork.Received(1)
             .SaveChangesAsync(Arg.Any<CancellationToken>());
+
+        var activity = Assert.Single(activities);
+        Assert.Equal(
+            PaymentTelemetry.Results.Duplicate,
+            activity.GetTagItem(PaymentTelemetry.Tags.Result)
+        );
+        Assert.Equal(
+            "persistence_conflict",
+            activity.GetTagItem(PaymentTelemetry.Tags.DuplicateSource)
+        );
     }
 
     [Fact]
@@ -466,6 +508,58 @@ public sealed class ReceivePaymentHandlerTests
             .SaveChangesAsync(default);
     }
 
+    [Fact]
+    public async Task Handle_WhenPaymentIsDuplicate_StopsAndDoesNotPersistWithCheckSource()
+    {
+        // Arrange
+        var membership = CreateCheck(ValidationCheck.Membership, ValidationOutcome.Pass);
+        var account = CreateCheck(ValidationCheck.Account, ValidationOutcome.Pass);
+        var duplicate = CreateCheck(ValidationCheck.Duplicate, ValidationOutcome.Fail);
+        var sut = CreateSut(membership, account, duplicate);
+        var activities = new List<Activity>();
+
+        // Act
+        Result<PaymentId> result;
+        using (StartReceivePaymentActivityCapture(activities))
+        {
+            result = await sut.Handle(CreateCommand(), CancellationToken.None);
+        }
+
+        // Assert
+        Assert.True(result.IsFailure);
+        Assert.Equal(PaymentApplicationErrors.PaymentAlreadyExists, result.Error);
+
+        await membership.DidNotReceiveWithAnyArgs().RunAsync(default!, default);
+        await account.DidNotReceiveWithAnyArgs().RunAsync(default!, default);
+        await _payments.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
+        await _unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+
+        var activity = Assert.Single(activities);
+        Assert.Equal(
+            PaymentTelemetry.Results.Duplicate,
+            activity.GetTagItem(PaymentTelemetry.Tags.Result)
+        );
+        Assert.Equal(
+            "check",
+            activity.GetTagItem(PaymentTelemetry.Tags.DuplicateSource)
+        );
+    }
+
+    [Fact]
+    public async Task Handle_WhenCheckThrowsUnexpectedException_PropagatesIt()
+    {
+        var check = CreateCheck(ValidationCheck.Duplicate, ValidationOutcome.Pass);
+        check.RunAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromException<ValidationOutcome>(
+                new InvalidOperationException("Bug")));
+        var sut = CreateSut(check);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => sut.Handle(CreateCommand(), CancellationToken.None));
+
+        await _unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+    }
+
     private sealed class FixedTimeProvider : TimeProvider
     {
         private readonly DateTimeOffset _utcNow;
@@ -476,5 +570,10 @@ public sealed class ReceivePaymentHandlerTests
         }
 
         public override DateTimeOffset GetUtcNow() => _utcNow;
+    }
+
+    private sealed class ActivityCapture(ActivityListener listener) : IDisposable
+    {
+        public void Dispose() => listener.Dispose();
     }
 }
