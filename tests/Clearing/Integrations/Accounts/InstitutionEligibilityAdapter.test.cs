@@ -1,7 +1,9 @@
 
+using Microsoft.Data.SqlClient;
 using NSubstitute;
 
 using OnePlatform.Clearing.Accounts.Application.Abstractions;
+using OnePlatform.Clearing.Accounts.Application.Exceptions;
 using OnePlatform.Clearing.Institutions.Application;
 using OnePlatform.Clearing.Institutions.Domain.Entities;
 using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
@@ -10,7 +12,7 @@ using OnePlatform.Clearing.Shared.Domain.ValueObjects;
 
 namespace OnePlatform.Clearing.Tests.Integrations.Institutions;
 
-public class InstitutionEligibilityAdapterTests
+public sealed class InstitutionEligibilityAdapterTests
 {
     private readonly IInstitutionRepository _institutions;
     private readonly InstitutionEligibilityAdapter _sut;
@@ -24,26 +26,21 @@ public class InstitutionEligibilityAdapterTests
     // ---------- INSTITUTION IS AN ACTIVE MEMBER ----------
 
     [Fact]
-    public async Task GetEligibilityAsync_WhenInstitutionIsMember_ShouldReturnEligible()
+    public async Task GetEligibilityAsync_WhenInstitutionIsMember_ReturnsEligible()
     {
-        // Arrange
         var institutionId = InstitutionId.New();
         var institution = CreateInstitution(isMember: true);
 
         using var cts = new CancellationTokenSource();
 
-        _institutions.GetByIdAsync(
-            institutionId,
-            cts.Token
-        ).Returns(Task.FromResult<Institution?>(institution));
+        _institutions.GetByIdAsync(institutionId, cts.Token)
+            .Returns(institution);
 
-        // Act
         var result = await _sut.GetEligibilityAsync(
             institutionId,
             cts.Token
         );
 
-        // Assert
         Assert.Equal(InstitutionEligibility.Eligible, result);
 
         await _institutions.Received(1).GetByIdAsync(
@@ -55,26 +52,21 @@ public class InstitutionEligibilityAdapterTests
     // ---------- INSTITUTION IS NOT A MEMBER ----------
 
     [Fact]
-    public async Task GetEligibilityAsync_WhenInstitutionIsNotMember_ShouldReturnNotEligible()
+    public async Task GetEligibilityAsync_WhenInstitutionIsNotMember_ReturnsNotEligible()
     {
-        // Arrange
         var institutionId = InstitutionId.New();
         var institution = CreateInstitution(isMember: false);
 
         using var cts = new CancellationTokenSource();
 
-        _institutions.GetByIdAsync(
-            institutionId,
-            cts.Token
-        ).Returns(Task.FromResult<Institution?>(institution));
+        _institutions.GetByIdAsync(institutionId, cts.Token)
+            .Returns(institution);
 
-        // Act
         var result = await _sut.GetEligibilityAsync(
             institutionId,
             cts.Token
         );
 
-        // Assert
         Assert.Equal(InstitutionEligibility.NotEligible, result);
 
         await _institutions.Received(1).GetByIdAsync(
@@ -86,24 +78,20 @@ public class InstitutionEligibilityAdapterTests
     // ---------- INSTITUTION DOES NOT EXIST ----------
 
     [Fact]
-    public async Task GetEligibilityAsync_WhenInstitutionDoesNotExist_ShouldReturnNotFound()
+    public async Task GetEligibilityAsync_WhenInstitutionDoesNotExist_ReturnsNotFound()
     {
-        // Arrange
         var institutionId = InstitutionId.New();
+
         using var cts = new CancellationTokenSource();
 
-        _institutions.GetByIdAsync(
-            institutionId,
-            cts.Token
-        ).Returns(Task.FromResult<Institution?>(null));
+        _institutions.GetByIdAsync(institutionId, cts.Token)
+            .Returns((Institution?)null);
 
-        // Act
         var result = await _sut.GetEligibilityAsync(
             institutionId,
             cts.Token
         );
 
-        // Assert
         Assert.Equal(InstitutionEligibility.NotFound, result);
 
         await _institutions.Received(1).GetByIdAsync(
@@ -112,12 +100,34 @@ public class InstitutionEligibilityAdapterTests
         );
     }
 
-    // ---------- EXCEPTION PROPAGATION ----------
+    // ---------- DEPENDENCY UNAVAILABLE ----------
 
     [Fact]
-    public async Task GetEligibilityAsync_WhenRepositoryThrows_ShouldPropagateException()
+    public async Task GetEligibilityAsync_WhenSqlServerIsUnavailable_ThrowsAccountDependencyUnavailableException()
     {
-        // Arrange
+        var institutionId = InstitutionId.New();
+        var sqlException = CreateSqlException();
+
+        _institutions.GetByIdAsync(
+            institutionId,
+            Arg.Any<CancellationToken>()
+        ).Returns(_ => Task.FromException<Institution?>(sqlException));
+
+        var thrown = await Assert.ThrowsAsync<AccountDependencyUnavailableException>(
+            () => _sut.GetEligibilityAsync(
+                institutionId,
+                CancellationToken.None
+            )
+        );
+
+        Assert.Same(sqlException, thrown.InnerException);
+    }
+
+    // ---------- UNEXPECTED EXCEPTION PROPAGATION ----------
+
+    [Fact]
+    public async Task GetEligibilityAsync_WhenRepositoryThrowsUnexpectedException_PropagatesException()
+    {
         var institutionId = InstitutionId.New();
 
         var exception = new InvalidOperationException(
@@ -127,9 +137,8 @@ public class InstitutionEligibilityAdapterTests
         _institutions.GetByIdAsync(
             institutionId,
             Arg.Any<CancellationToken>()
-        ).Returns(Task.FromException<Institution?>(exception));
+        ).Returns(_ => Task.FromException<Institution?>(exception));
 
-        // Act & Assert
         var thrown = await Assert.ThrowsAsync<InvalidOperationException>(
             () => _sut.GetEligibilityAsync(
                 institutionId,
@@ -140,7 +149,35 @@ public class InstitutionEligibilityAdapterTests
         Assert.Same(exception, thrown);
     }
 
-    // ---------- TEST DATA ----------
+    // ---------- CANCELLATION ----------
+
+    [Fact]
+    public async Task GetEligibilityAsync_WhenLookupIsCancelled_PropagatesCancellation()
+    {
+        var institutionId = InstitutionId.New();
+
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+
+        _institutions.GetByIdAsync(
+            institutionId,
+            cts.Token
+        ).Returns(_ => Task.FromCanceled<Institution?>(cts.Token));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => _sut.GetEligibilityAsync(
+                institutionId,
+                cts.Token
+            )
+        );
+
+        await _institutions.Received(1).GetByIdAsync(
+            institutionId,
+            cts.Token
+        );
+    }
+
+    // ---------- TEST HELPERS ----------
 
     private static Institution CreateInstitution(bool isMember)
     {
@@ -157,5 +194,23 @@ public class InstitutionEligibilityAdapterTests
         Assert.True(result.IsSuccess);
 
         return result.Value;
+    }
+
+    private static SqlException CreateSqlException()
+    {
+        return (SqlException)Activator.CreateInstance(
+            typeof(SqlException),
+            System.Reflection.BindingFlags.Instance |
+            System.Reflection.BindingFlags.NonPublic,
+            binder: null,
+            args:
+            [
+                "Database connection failed.",
+                null,
+                null,
+                Guid.NewGuid()
+            ],
+            culture: null
+        )!;
     }
 }
