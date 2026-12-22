@@ -1,11 +1,9 @@
 
+using OnePlatform.Clearing.Shared.Application.Exceptions;
 namespace OnePlatform.Clearing.Payments.Application.Exceptions;
 
-/// <summary>
-/// Indicates that a payment dependency could not be reached or
-/// could not complete the requested operation.
-/// </summary>
-public sealed class PaymentDependencyUnavailableException : Exception
+public sealed class PaymentDependencyUnavailableException
+    : DependencyUnavailableException
 {
     public PaymentDependencyUnavailableException(
         string message,
