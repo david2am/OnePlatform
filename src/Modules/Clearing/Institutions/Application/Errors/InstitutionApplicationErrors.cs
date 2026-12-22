@@ -27,4 +27,9 @@ public static class InstitutionApplicationErrors
         $"The institution with ID {id} was not found.",
         ErrorType.NotFound
     );
+
+    public static readonly Error DependencyUnavailable = new(
+        "Institution.DependencyUnavailable",
+        "A required dependency is temporarily unavailable. Please try again later."
+    );
 }
