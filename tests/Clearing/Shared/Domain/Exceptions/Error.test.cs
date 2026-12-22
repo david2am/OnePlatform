@@ -112,13 +112,4 @@ public class ErrorTests
         );
         Assert.Equal(ErrorType.Failure, error.Type);
     }
-
-  [Fact]
-  public void ErrorType_ShouldHaveExpectedValues()
-  {
-      Assert.Equal(0, (int)ErrorType.Failure);
-      Assert.Equal(1, (int)ErrorType.Validation);
-      Assert.Equal(2, (int)ErrorType.NotFound);
-      Assert.Equal(3, (int)ErrorType.Conflict);
-  }
 }

@@ -12,7 +12,7 @@ using OnePlatform.Clearing.Shared.Domain.Results;
 namespace OnePlatform.Clearing.Accounts.Application.Queries;
 
 public sealed class GetAccountsByIdQueryHandler
-    : IQueryHandler<GetAccountsByIdQuery, AccountResponse>
+    : IQueryHandler<GetAccountByIdQuery, AccountResponse>
 {
     private readonly IAccountRepository _accounts;
     private readonly ILogger<GetAccountsByIdQueryHandler> _logger;
@@ -27,7 +27,7 @@ public sealed class GetAccountsByIdQueryHandler
     }
 
     public async Task<Result<AccountResponse>> Handle(
-        GetAccountsByIdQuery request,
+        GetAccountByIdQuery request,
         CancellationToken ct
     )
     {

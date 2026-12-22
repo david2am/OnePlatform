@@ -6,28 +6,30 @@ using RoutingNumberVo = OnePlatform.Clearing.Institutions.Domain.ValueObjects.Ro
 
 namespace OnePlatform.Api.Institutions;
 
-public sealed record CreateInstitutionRequest(
-  string Name,
-  string RoutingNumber,
-  bool IsMember
-)
+public sealed record RegisterInstitutionRequest(
+    string Name,
+    string RoutingNumber,
+    bool IsMember)
 {
-  public Result<RegisterInstitutionCommand> ToCommand()
-  {
-    var NameResult = NameVo.Create(Name);
-    if (NameResult.IsFailure)
-      return Result.Failure<RegisterInstitutionCommand>(NameResult.Error);
+    public Result<RegisterInstitutionCommand> ToCommand()
+    {
+        var nameResult = NameVo.Create(Name);
 
-    var RoutingNumberResult = RoutingNumberVo.Create(RoutingNumber);
-    if (RoutingNumberResult.IsFailure)
-      return Result.Failure<RegisterInstitutionCommand>(RoutingNumberResult.Error);
-    
-    var command = new RegisterInstitutionCommand(
-      NameResult.Value,
-      RoutingNumberResult.Value,
-      IsMember
-    );
+        if (nameResult.IsFailure)
+            return Result.Failure<RegisterInstitutionCommand>(
+                nameResult.Error);
 
-    return Result.Success(command);
-  }
+        var routingNumberResult = RoutingNumberVo.Create(RoutingNumber);
+
+        if (routingNumberResult.IsFailure)
+            return Result.Failure<RegisterInstitutionCommand>(
+                routingNumberResult.Error);
+
+        var command = new RegisterInstitutionCommand(
+            nameResult.Value,
+            routingNumberResult.Value,
+            IsMember);
+
+        return Result.Success(command);
+    }
 }
