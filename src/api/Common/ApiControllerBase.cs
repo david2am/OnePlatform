@@ -1,3 +1,4 @@
+
 using Microsoft.AspNetCore.Mvc;
 using OnePlatform.Clearing.Shared.Domain.Results;
 
@@ -26,9 +27,11 @@ public abstract class ApiControllerBase : ControllerBase
                 StatusCodes.Status500InternalServerError
         };
 
-        var detail = statusCode == StatusCodes.Status500InternalServerError
+        var detail = error.Type == ErrorType.Failure
             ? "An unexpected error occurred."
             : error.Message;
+
+        Response.Headers.CacheControl = "no-store";
 
         return Problem(
             title: error.Code,

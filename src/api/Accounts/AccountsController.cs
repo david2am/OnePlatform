@@ -28,7 +28,7 @@ public sealed class AccountsController(ISender sender)
             ? CreatedAtAction(
                 nameof(GetById),
                 new { id = result.Value.Value },
-                new { paymentId = result.Value.Value })
+                new { accountId = result.Value.Value })
             : ToProblem(result.Error);
     }
 
