@@ -1,6 +1,7 @@
-
+using Microsoft.Extensions.Logging;
 using NSubstitute;
 using OnePlatform.Clearing.Accounts.Application;
+using OnePlatform.Clearing.Accounts.Application.Exceptions;
 using OnePlatform.Clearing.Accounts.Application.Queries;
 using OnePlatform.Clearing.Accounts.Domain.Entities;
 using OnePlatform.Clearing.Accounts.Domain.Enums;
@@ -15,6 +16,9 @@ public sealed class GetAccountsByIdQueryHandlerTests
     private readonly IAccountRepository _accounts =
         Substitute.For<IAccountRepository>();
 
+    private readonly ILogger<GetAccountsByIdQueryHandler> _logger =
+        Substitute.For<ILogger<GetAccountsByIdQueryHandler>>();
+
     private readonly GetAccountsByIdQueryHandler _sut;
 
     private readonly InstitutionId _institutionId =
@@ -25,7 +29,7 @@ public sealed class GetAccountsByIdQueryHandlerTests
 
     public GetAccountsByIdQueryHandlerTests()
     {
-        _sut = new GetAccountsByIdQueryHandler(_accounts);
+        _sut = new GetAccountsByIdQueryHandler(_accounts, _logger);
     }
 
     private Account CreateAccount()
@@ -136,5 +140,85 @@ public sealed class GetAccountsByIdQueryHandlerTests
         // Assert
         Assert.True(result.IsSuccess);
         Assert.Equal(AccountStatus.Frozen, result.Value.Status);
+    }
+
+    [Fact]
+    public async Task Handle_WhenDependencyIsUnavailable_ReturnsDependencyUnavailableError()
+    {
+        // Arrange
+        var accountId = AccountId.New();
+        var query = new GetAccountsByIdQuery(accountId.Value);
+
+        var exception = new AccountDependencyUnavailableException(
+            "The account repository is unavailable."
+        );
+
+        _accounts.GetByIdAsync(
+            accountId,
+            Arg.Any<CancellationToken>()
+        ).Returns(_ => Task.FromException<Account?>(exception));
+
+        // Act
+        var result = await _sut.Handle(query, CancellationToken.None);
+
+        // Assert
+        Assert.True(result.IsFailure);
+        Assert.Equal(
+            "Account.DependencyUnavailable",
+            result.Error.Code
+        );
+
+        await _accounts.Received(1)
+            .GetByIdAsync(accountId, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_WhenUnexpectedExceptionOccurs_RethrowsException()
+    {
+        // Arrange
+        var accountId = AccountId.New();
+        var query = new GetAccountsByIdQuery(accountId.Value);
+
+        var exception = new InvalidOperationException(
+            "Unexpected repository failure."
+        );
+
+        _accounts.GetByIdAsync(
+            accountId,
+            Arg.Any<CancellationToken>()
+        ).Returns(_ => Task.FromException<Account?>(exception));
+
+        // Act
+        var actualException = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _sut.Handle(query, CancellationToken.None)
+        );
+
+        // Assert
+        Assert.Same(exception, actualException);
+    }
+
+    [Fact]
+    public async Task Handle_WhenOperationIsCancelled_PropagatesCancellation()
+    {
+        // Arrange
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+
+        var accountId = AccountId.New();
+        var query = new GetAccountsByIdQuery(accountId.Value);
+
+        _accounts.GetByIdAsync(
+            accountId,
+            Arg.Any<CancellationToken>()
+        ).Returns(_ => Task.FromCanceled<Account?>(cts.Token));
+
+        // Act
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => _sut.Handle(query, cts.Token)
+        );
+
+        // Assert
+        await _accounts.Received(1)
+            .GetByIdAsync(accountId, cts.Token);
     }
 }

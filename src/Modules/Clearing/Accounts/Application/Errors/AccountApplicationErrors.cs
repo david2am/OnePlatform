@@ -37,4 +37,10 @@ public static class AccountApplicationErrors
             "Account.ClosureUnavailable",
             "Account closure is temporarily unavailable."
         );
+
+    public static readonly Error DependencyUnavailable =
+        new(
+            "Account.DependencyUnavailable",
+            "A required dependency is temporarily unavailable. Please try again later."
+        );
 }

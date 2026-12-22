@@ -1,8 +1,11 @@
 
+using Microsoft.Extensions.Logging;
 using NSubstitute;
+
 using OnePlatform.Clearing.Accounts.Application;
 using OnePlatform.Clearing.Accounts.Application.Commands;
 using OnePlatform.Clearing.Accounts.Application.Errors;
+using OnePlatform.Clearing.Accounts.Application.Exceptions;
 using OnePlatform.Clearing.Accounts.Domain.Entities;
 using OnePlatform.Clearing.Accounts.Domain.Enums;
 using OnePlatform.Clearing.Accounts.Domain.ValueObjects;
@@ -20,6 +23,9 @@ public sealed class ChangeAccountStatusCommandHandlerTests
     private readonly IUnitOfWork _unitOfWork =
         Substitute.For<IUnitOfWork>();
 
+    private readonly ILogger<ChangeAccountStatusCommandHandler> _logger =
+        Substitute.For<ILogger<ChangeAccountStatusCommandHandler>>();
+
     private readonly ChangeAccountStatusCommandHandler _sut;
 
     private readonly AccountId _accountId =
@@ -35,7 +41,8 @@ public sealed class ChangeAccountStatusCommandHandlerTests
     {
         _sut = new ChangeAccountStatusCommandHandler(
             _accounts,
-            _unitOfWork
+            _unitOfWork,
+            _logger
         );
     }
 
@@ -48,10 +55,11 @@ public sealed class ChangeAccountStatusCommandHandlerTests
         ).Value;
     }
 
+    // ---------- ACCOUNT RETRIEVAL ----------
+
     [Fact]
     public async Task Handle_WhenAccountDoesNotExist_ReturnsAccountNotFound()
     {
-        // Arrange
         var command = new ChangeAccountStatusCommand(
             _accountId,
             AccountStatus.Frozen,
@@ -62,10 +70,8 @@ public sealed class ChangeAccountStatusCommandHandlerTests
             .GetByIdAsync(_accountId, Arg.Any<CancellationToken>())
             .Returns((Account?)null);
 
-        // Act
         var result = await _sut.Handle(command, CancellationToken.None);
 
-        // Assert
         Assert.True(result.IsFailure);
         Assert.Equal(AccountApplicationErrors.AccountNotFound, result.Error);
 
@@ -73,10 +79,40 @@ public sealed class ChangeAccountStatusCommandHandlerTests
             .SaveChangesAsync(default);
     }
 
+    // ---------- DEPENDENCY UNAVAILABLE ----------
+
     [Fact]
-    public async Task Handle_WhenFreezingActiveAccount_ChangesStatusAndPersists()
+    public async Task Handle_WhenAccountRepositoryIsUnavailable_ReturnsDependencyUnavailable()
     {
-        // Arrange
+        var command = new ChangeAccountStatusCommand(
+            _accountId,
+            AccountStatus.Frozen,
+            "Suspicious activity"
+        );
+
+        var exception = new AccountDependencyUnavailableException(
+            "Account repository is unavailable."
+        );
+
+        _accounts
+            .GetByIdAsync(_accountId, Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromException<Account?>(exception));
+
+        var result = await _sut.Handle(command, CancellationToken.None);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(
+            AccountApplicationErrors.DependencyUnavailable,
+            result.Error
+        );
+
+        await _unitOfWork.DidNotReceiveWithAnyArgs()
+            .SaveChangesAsync(default);
+    }
+
+    [Fact]
+    public async Task Handle_WhenPersistenceDependencyIsUnavailable_ReturnsDependencyUnavailable()
+    {
         var account = CreateAccount();
 
         _accounts
@@ -89,10 +125,48 @@ public sealed class ChangeAccountStatusCommandHandlerTests
             "Suspicious activity"
         );
 
-        // Act
+        var exception = new AccountDependencyUnavailableException(
+            "Database is unavailable."
+        );
+
+        _unitOfWork
+            .SaveChangesAsync(Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromException<int>(exception));
+
         var result = await _sut.Handle(command, CancellationToken.None);
 
-        // Assert
+        Assert.True(result.IsFailure);
+        Assert.Equal(
+            AccountApplicationErrors.DependencyUnavailable,
+            result.Error
+        );
+
+        // The aggregate was changed in memory, but persistence failed.
+        Assert.Equal(AccountStatus.Frozen, account.Status);
+
+        await _unitOfWork.Received(1)
+            .SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    // ---------- FREEZE / UNFREEZE ----------
+
+    [Fact]
+    public async Task Handle_WhenFreezingActiveAccount_ChangesStatusAndPersists()
+    {
+        var account = CreateAccount();
+
+        _accounts
+            .GetByIdAsync(account.Id, Arg.Any<CancellationToken>())
+            .Returns(account);
+
+        var command = new ChangeAccountStatusCommand(
+            account.Id,
+            AccountStatus.Frozen,
+            "Suspicious activity"
+        );
+
+        var result = await _sut.Handle(command, CancellationToken.None);
+
         Assert.True(result.IsSuccess);
         Assert.Equal(account.Id, result.Value);
         Assert.Equal(AccountStatus.Frozen, account.Status);
@@ -104,7 +178,6 @@ public sealed class ChangeAccountStatusCommandHandlerTests
     [Fact]
     public async Task Handle_WhenUnfreezingFrozenAccount_ChangesStatusAndPersists()
     {
-        // Arrange
         var account = CreateAccount();
         account.Freeze("Suspicious activity");
 
@@ -118,10 +191,8 @@ public sealed class ChangeAccountStatusCommandHandlerTests
             "Investigation completed"
         );
 
-        // Act
         var result = await _sut.Handle(command, CancellationToken.None);
 
-        // Assert
         Assert.True(result.IsSuccess);
         Assert.Equal(account.Id, result.Value);
         Assert.Equal(AccountStatus.Active, account.Status);
@@ -130,10 +201,11 @@ public sealed class ChangeAccountStatusCommandHandlerTests
             .SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
+    // ---------- INVALID DOMAIN TRANSITIONS ----------
+
     [Fact]
     public async Task Handle_WhenFreezingAlreadyFrozenAccount_ReturnsDomainErrorWithoutSaving()
     {
-        // Arrange
         var account = CreateAccount();
         account.Freeze("Initial freeze");
 
@@ -147,10 +219,8 @@ public sealed class ChangeAccountStatusCommandHandlerTests
             "Another freeze attempt"
         );
 
-        // Act
         var result = await _sut.Handle(command, CancellationToken.None);
 
-        // Assert
         Assert.True(result.IsFailure);
         Assert.Equal(
             AccountErrors.InvalidTransition(
@@ -169,7 +239,6 @@ public sealed class ChangeAccountStatusCommandHandlerTests
     [Fact]
     public async Task Handle_WhenActivatingAlreadyActiveAccount_ReturnsDomainErrorWithoutSaving()
     {
-        // Arrange
         var account = CreateAccount();
 
         _accounts
@@ -182,10 +251,8 @@ public sealed class ChangeAccountStatusCommandHandlerTests
             "Activation request"
         );
 
-        // Act
         var result = await _sut.Handle(command, CancellationToken.None);
 
-        // Assert
         Assert.True(result.IsFailure);
         Assert.Equal(
             AccountErrors.InvalidTransition(
@@ -201,10 +268,11 @@ public sealed class ChangeAccountStatusCommandHandlerTests
             .SaveChangesAsync(default);
     }
 
+    // ---------- UNSUPPORTED OPERATIONS ----------
+
     [Fact]
     public async Task Handle_WhenClosingAccount_ReturnsClosureUnavailableWithoutSaving()
     {
-        // Arrange
         var account = CreateAccount();
 
         _accounts
@@ -217,10 +285,8 @@ public sealed class ChangeAccountStatusCommandHandlerTests
             "Customer requested closure"
         );
 
-        // Act
         var result = await _sut.Handle(command, CancellationToken.None);
 
-        // Assert
         Assert.True(result.IsFailure);
         Assert.Equal(
             AccountApplicationErrors.AccountClosureUnavailable,
@@ -236,7 +302,6 @@ public sealed class ChangeAccountStatusCommandHandlerTests
     [Fact]
     public async Task Handle_WhenStatusIsUnknown_ReturnsInvalidStatusWithoutSaving()
     {
-        // Arrange
         var account = CreateAccount();
 
         _accounts
@@ -249,10 +314,8 @@ public sealed class ChangeAccountStatusCommandHandlerTests
             "Unknown status"
         );
 
-        // Act
         var result = await _sut.Handle(command, CancellationToken.None);
 
-        // Assert
         Assert.True(result.IsFailure);
         Assert.Equal(AccountApplicationErrors.InvalidStatus, result.Error);
 
@@ -262,10 +325,38 @@ public sealed class ChangeAccountStatusCommandHandlerTests
             .SaveChangesAsync(default);
     }
 
+    // ---------- UNEXPECTED EXCEPTIONS ----------
+
+    [Fact]
+    public async Task Handle_WhenAccountRepositoryThrowsUnexpectedException_PropagatesException()
+    {
+        var command = new ChangeAccountStatusCommand(
+            _accountId,
+            AccountStatus.Frozen,
+            "Suspicious activity"
+        );
+
+        var exception = new InvalidOperationException(
+            "Unexpected account lookup failure."
+        );
+
+        _accounts
+            .GetByIdAsync(_accountId, Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromException<Account?>(exception));
+
+        var thrown = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _sut.Handle(command, CancellationToken.None)
+        );
+
+        Assert.Same(exception, thrown);
+
+        await _unitOfWork.DidNotReceiveWithAnyArgs()
+            .SaveChangesAsync(default);
+    }
+
     [Fact]
     public async Task Handle_WhenPersistenceFails_PropagatesException()
     {
-        // Arrange
         var account = CreateAccount();
 
         _accounts
@@ -279,14 +370,13 @@ public sealed class ChangeAccountStatusCommandHandlerTests
         );
 
         var exception = new InvalidOperationException(
-            "Database unavailable"
+            "Unexpected persistence failure."
         );
 
         _unitOfWork
             .SaveChangesAsync(Arg.Any<CancellationToken>())
-            .Returns(Task.FromException<int>(exception));
+            .Returns(_ => Task.FromException<int>(exception));
 
-        // Act & Assert
         var thrown = await Assert.ThrowsAsync<InvalidOperationException>(
             () => _sut.Handle(command, CancellationToken.None)
         );
@@ -295,5 +385,63 @@ public sealed class ChangeAccountStatusCommandHandlerTests
 
         // The in-memory aggregate was changed, but persistence failed.
         Assert.Equal(AccountStatus.Frozen, account.Status);
+    }
+
+    // ---------- CANCELLATION ----------
+
+    [Fact]
+    public async Task Handle_WhenAccountLookupIsCancelled_PropagatesCancellation()
+    {
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+
+        var command = new ChangeAccountStatusCommand(
+            _accountId,
+            AccountStatus.Frozen,
+            "Suspicious activity"
+        );
+
+        _accounts
+            .GetByIdAsync(_accountId, cts.Token)
+            .Returns(_ => Task.FromCanceled<Account?>(cts.Token));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => _sut.Handle(command, cts.Token)
+        );
+
+        await _unitOfWork.DidNotReceiveWithAnyArgs()
+            .SaveChangesAsync(default);
+    }
+
+    [Fact]
+    public async Task Handle_WhenPersistenceIsCancelled_PropagatesCancellation()
+    {
+        var account = CreateAccount();
+
+        _accounts
+            .GetByIdAsync(account.Id, Arg.Any<CancellationToken>())
+            .Returns(account);
+
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+
+        var command = new ChangeAccountStatusCommand(
+            account.Id,
+            AccountStatus.Frozen,
+            "Suspicious activity"
+        );
+
+        _unitOfWork
+            .SaveChangesAsync(cts.Token)
+            .Returns(_ => Task.FromCanceled<int>(cts.Token));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => _sut.Handle(command, cts.Token)
+        );
+
+        Assert.Equal(AccountStatus.Frozen, account.Status);
+
+        await _unitOfWork.Received(1)
+            .SaveChangesAsync(cts.Token);
     }
 }

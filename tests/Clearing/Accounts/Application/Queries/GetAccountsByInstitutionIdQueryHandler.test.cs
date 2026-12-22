@@ -1,4 +1,5 @@
 
+using Microsoft.Extensions.Logging;
 using NSubstitute;
 using OnePlatform.Clearing.Accounts.Application;
 using OnePlatform.Clearing.Accounts.Application.Queries;
@@ -23,9 +24,15 @@ public sealed class GetAccountsByInstitutionIdQueryHandlerTests
     private readonly Currency _usd =
         Currency.Create("USD").Value;
 
+    private readonly ILogger<GetAccountsByInstitutionIdQueryHandler> _logger =
+    Substitute.For<ILogger<GetAccountsByInstitutionIdQueryHandler>>();
+
     public GetAccountsByInstitutionIdQueryHandlerTests()
     {
-        _sut = new GetAccountsByInstitutionIdQueryHandler(_accounts);
+        _sut = new GetAccountsByInstitutionIdQueryHandler(
+            _accounts,
+            _logger
+        );
     }
 
     private Account CreateAccount(

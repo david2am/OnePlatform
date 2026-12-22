@@ -57,16 +57,14 @@ public static class DependencyInjection
     services.AddScoped<IPaymentCheck, MembershipCheck>();
     services.AddScoped<IPaymentCheck, AccountCheck>();
 
-    // payment providers
-    services.AddScoped<IAccountEligibilityProvider, AccountEligibilityAdapter>();
-
-    services.AddScoped<IInstitutionMembershipProvider, InstitutionMembershipAdapter>();
-
     // outbox messages
     services.AddSingleton<ConvertDomainEventsToOutboxMessagesInterceptor>();
     services.AddClearingOutbox(configuration);
 
-    // composition providers
+    // integration providers
+    services.AddScoped<IAccountEligibilityProvider, AccountEligibilityAdapter>();
+    services.AddScoped<IInstitutionMembershipProvider, InstitutionMembershipAdapter>();
+
     services.AddScoped<IInstitutionEligibilityProvider, InstitutionEligibilityAdapter>();
 
     return services;

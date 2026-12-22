@@ -1,4 +1,8 @@
+
+using Microsoft.Data.SqlClient;
+
 using OnePlatform.Clearing.Accounts.Application.Abstractions;
+using OnePlatform.Clearing.Accounts.Application.Exceptions;
 using OnePlatform.Clearing.Institutions.Application;
 using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
 
@@ -21,14 +25,28 @@ public sealed class InstitutionEligibilityAdapter
         CancellationToken ct
     )
     {
-        var id = InstitutionId.FromGuid(institutionId.Value);
-        var institution = await _institutions.GetByIdAsync(id, ct);
+        try
+        {
+            var id = InstitutionId.FromGuid(institutionId.Value);
 
-        if (institution is null)
-            return InstitutionEligibility.NotFound;
+            var institution = await _institutions.GetByIdAsync(id, ct);
 
-        return institution.IsMember
-            ? InstitutionEligibility.Eligible
-            : InstitutionEligibility.NotEligible;
+            if (institution is null)
+                return InstitutionEligibility.NotFound;
+
+            return institution.IsMember
+                ? InstitutionEligibility.Eligible
+                : InstitutionEligibility.NotEligible;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (SqlException ex)
+        {
+            throw new AccountDependencyUnavailableException(
+                "The institution repository is temporarily unavailable.",
+                ex);
+        }
     }
 }
