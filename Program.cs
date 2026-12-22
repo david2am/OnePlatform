@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using OnePlatform.Clearing;
 using OnePlatform.Clearing.Accounts.Application.Telemetry;
+using OnePlatform.Clearing.Institutions.Application.Telemetry;
 using OnePlatform.Clearing.Payments.Application.Telemetry;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -30,6 +31,7 @@ builder.Services
         tracing
             .AddSource(PaymentTelemetry.SourceName)
             .AddSource(AccountTelemetry.SourceName)
+            .AddSource(InstitutionTelemetry.SourceName)
     );
 
 var app = builder.Build();

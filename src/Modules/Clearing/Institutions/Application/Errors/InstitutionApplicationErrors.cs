@@ -32,4 +32,9 @@ public static class InstitutionApplicationErrors
         "Institution.DependencyUnavailable",
         "A required dependency is temporarily unavailable. Please try again later."
     );
+
+    public static readonly Error UnexpectedError =
+        new(
+            "Institution.UnexpectedError",
+            "An unexpected error occurred while processing the institution request.");
 }
