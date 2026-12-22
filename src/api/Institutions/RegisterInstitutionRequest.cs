@@ -6,7 +6,7 @@ using RoutingNumberVo = OnePlatform.Clearing.Institutions.Domain.ValueObjects.Ro
 
 namespace OnePlatform.Api.Institutions;
 
-public sealed record CreateInstitutionRequest(
+public sealed record RegisterInstitutionRequest(
   string Name,
   string RoutingNumber,
   bool IsMember

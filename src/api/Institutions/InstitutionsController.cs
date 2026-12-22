@@ -1,20 +1,20 @@
+
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using OnePlatform.Api.Common;
 using OnePlatform.Clearing.Institutions.Application.Commands;
-using OnePlatform.Clearing.Institutions.Application.Errors;
 using OnePlatform.Clearing.Institutions.Application.Queries;
 using OnePlatform.Clearing.Institutions.Domain.ValueObjects;
-using OnePlatform.Clearing.Shared.Domain.Results;
 
 namespace OnePlatform.Api.Institutions;
 
-[ApiController]
 [Route("api/institutions")]
-public sealed class InstitutionsController(ISender sender) : ControllerBase
+public sealed class InstitutionsController(ISender sender)
+    : ApiControllerBase
 {
     [HttpPost]
-    public async Task<IActionResult> Create(
-        [FromBody] CreateInstitutionRequest request,
+    public async Task<IActionResult> Register(
+        [FromBody] RegisterInstitutionRequest request,
         CancellationToken ct)
     {
         var commandResult = request.ToCommand();
@@ -25,7 +25,10 @@ public sealed class InstitutionsController(ISender sender) : ControllerBase
         var result = await sender.Send(commandResult.Value, ct);
 
         return result.IsSuccess
-            ? Ok(result.Value)
+            ? CreatedAtRoute(
+                nameof(GetById),
+                new { id = result.Value.Value },
+                result.Value)
             : ToProblem(result.Error);
     }
 
@@ -45,11 +48,11 @@ public sealed class InstitutionsController(ISender sender) : ControllerBase
         var result = await sender.Send(command, ct);
 
         return result.IsSuccess
-            ? Ok(result.Value)
+            ? NoContent()
             : ToProblem(result.Error);
     }
 
-    [HttpGet("{id:guid}")]
+    [HttpGet("{id:guid}", Name = nameof(GetById))]
     public async Task<IActionResult> GetById(
         Guid id,
         CancellationToken ct)
@@ -75,24 +78,5 @@ public sealed class InstitutionsController(ISender sender) : ControllerBase
         return result.IsSuccess
             ? Ok(result.Value)
             : ToProblem(result.Error);
-    }
-
-    private ObjectResult ToProblem(Error error)
-    {
-        var statusCode =
-            error.Code == InstitutionApplicationErrors.DependencyUnavailable.Code
-                ? StatusCodes.Status503ServiceUnavailable
-                : error.Type switch
-                {
-                    ErrorType.Validation => StatusCodes.Status422UnprocessableEntity,
-                    ErrorType.Conflict => StatusCodes.Status409Conflict,
-                    ErrorType.NotFound => StatusCodes.Status404NotFound,
-                    _ => StatusCodes.Status500InternalServerError
-                };
-
-        return Problem(
-            title: error.Code,
-            detail: error.Message,
-            statusCode: statusCode);
     }
 }

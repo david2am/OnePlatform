@@ -1,16 +1,16 @@
+
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using OnePlatform.Api.Common;
 using OnePlatform.Clearing.Accounts.Application.Commands;
-using OnePlatform.Clearing.Accounts.Application.Errors;
 using OnePlatform.Clearing.Accounts.Application.Queries;
 using OnePlatform.Clearing.Accounts.Domain.ValueObjects;
-using OnePlatform.Clearing.Shared.Domain.Results;
 
 namespace OnePlatform.Api.Accounts;
 
-[ApiController]
 [Route("api/accounts")]
-public sealed class AccountController(ISender sender) : ControllerBase
+public sealed class AccountsController(ISender sender)
+    : ApiControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> Open(
@@ -25,7 +25,10 @@ public sealed class AccountController(ISender sender) : ControllerBase
         var result = await sender.Send(commandResult.Value, ct);
 
         return result.IsSuccess
-            ? Ok(result.Value)
+            ? CreatedAtAction(
+                nameof(GetById),
+                new { id = result.Value.Value },
+                new { paymentId = result.Value.Value })
             : ToProblem(result.Error);
     }
 
@@ -47,9 +50,9 @@ public sealed class AccountController(ISender sender) : ControllerBase
 
         var result = await sender.Send(command, ct);
 
-        return result.IsFailure
-            ? ToProblem(result.Error)
-            : NoContent();
+        return result.IsSuccess
+            ? NoContent()
+            : ToProblem(result.Error);
     }
 
     [HttpGet("{id:guid}")]
@@ -57,7 +60,7 @@ public sealed class AccountController(ISender sender) : ControllerBase
         Guid id,
         CancellationToken ct)
     {
-        var query = new GetAccountsByIdQuery(id);
+        var query = new GetAccountByIdQuery(id);
 
         var result = await sender.Send(query, ct);
 
@@ -78,23 +81,5 @@ public sealed class AccountController(ISender sender) : ControllerBase
         return result.IsSuccess
             ? Ok(result.Value)
             : ToProblem(result.Error);
-    }
-
-    private ObjectResult ToProblem(Error error)
-    {
-        var statusCode = error == AccountApplicationErrors.DependencyUnavailable
-            ? StatusCodes.Status503ServiceUnavailable
-            : error.Type switch
-            {
-                ErrorType.Validation => StatusCodes.Status422UnprocessableEntity,
-                ErrorType.Conflict => StatusCodes.Status409Conflict,
-                ErrorType.NotFound => StatusCodes.Status404NotFound,
-                _ => StatusCodes.Status500InternalServerError
-            };
-
-        return Problem(
-            title: error.Code,
-            detail: error.Message,
-            statusCode: statusCode);
     }
 }

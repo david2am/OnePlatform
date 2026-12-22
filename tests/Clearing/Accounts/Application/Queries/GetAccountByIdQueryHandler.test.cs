@@ -45,7 +45,7 @@ public sealed class GetAccountsByIdQueryHandlerTests
     public async Task Handle_WhenIdIsEmpty_ReturnsValidationError()
     {
         // Arrange
-        var query = new GetAccountsByIdQuery(Guid.Empty);
+        var query = new GetAccountByIdQuery(Guid.Empty);
 
         // Act
         var result = await _sut.Handle(query, CancellationToken.None);
@@ -66,7 +66,7 @@ public sealed class GetAccountsByIdQueryHandlerTests
     {
         // Arrange
         var accountId = AccountId.New();
-        var query = new GetAccountsByIdQuery(accountId.Value);
+        var query = new GetAccountByIdQuery(accountId.Value);
 
         _accounts.GetByIdAsync(
             accountId,
@@ -98,7 +98,7 @@ public sealed class GetAccountsByIdQueryHandlerTests
             openedAt
         ).Value;
 
-        var query = new GetAccountsByIdQuery(account.Id.Value);
+        var query = new GetAccountByIdQuery(account.Id.Value);
 
         _accounts.GetByIdAsync(
             account.Id,
@@ -127,7 +127,7 @@ public sealed class GetAccountsByIdQueryHandlerTests
         var account = CreateAccount();
         account.Freeze("Account under review");
 
-        var query = new GetAccountsByIdQuery(account.Id.Value);
+        var query = new GetAccountByIdQuery(account.Id.Value);
 
         _accounts.GetByIdAsync(
             account.Id,
@@ -147,7 +147,7 @@ public sealed class GetAccountsByIdQueryHandlerTests
     {
         // Arrange
         var accountId = AccountId.New();
-        var query = new GetAccountsByIdQuery(accountId.Value);
+        var query = new GetAccountByIdQuery(accountId.Value);
 
         var exception = new AccountDependencyUnavailableException(
             "The account repository is unavailable."
@@ -177,7 +177,7 @@ public sealed class GetAccountsByIdQueryHandlerTests
     {
         // Arrange
         var accountId = AccountId.New();
-        var query = new GetAccountsByIdQuery(accountId.Value);
+        var query = new GetAccountByIdQuery(accountId.Value);
 
         var exception = new InvalidOperationException(
             "Unexpected repository failure."
@@ -205,7 +205,7 @@ public sealed class GetAccountsByIdQueryHandlerTests
         await cts.CancelAsync();
 
         var accountId = AccountId.New();
-        var query = new GetAccountsByIdQuery(accountId.Value);
+        var query = new GetAccountByIdQuery(accountId.Value);
 
         _accounts.GetByIdAsync(
             accountId,
