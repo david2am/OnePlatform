@@ -28,7 +28,7 @@ public sealed class InstitutionsController(ISender sender)
             ? CreatedAtRoute(
                 nameof(GetById),
                 new { id = result.Value.Value },
-                result.Value)
+                new { institutionId = result.Value.Value })
             : ToProblem(result.Error);
     }
 
