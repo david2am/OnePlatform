@@ -45,10 +45,12 @@ public static class CurrencyErrors
 {
   public static readonly Error InvalidCode = new(
     "CurrencyErrors.InvalidCode",
-    "Currency must be a 3-letter ISO code, for example USD."
+    "Currency must be a 3-letter ISO code, for example USD.",
+    ErrorType.Validation
   );
 
   public static readonly Error UnsupportedCurrency = new(
     "Currency.Unsupported",
-    "The specified currency is not supported.");
+    "The specified currency is not supported.",
+    ErrorType.Validation);
 }

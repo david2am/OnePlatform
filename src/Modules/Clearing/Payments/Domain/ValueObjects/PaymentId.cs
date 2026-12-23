@@ -23,5 +23,6 @@ public static class PaymentIdErrors
 {
     public static readonly Error Required = new(
         "PaymentId.Required",
-        "PaymentId is required.");
+        "PaymentId is required.",
+        ErrorType.Validation);
 }

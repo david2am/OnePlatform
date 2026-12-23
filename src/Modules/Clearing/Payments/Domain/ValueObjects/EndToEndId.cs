@@ -32,11 +32,13 @@ public static class EndToEndIdErrors
 {
     public static readonly Error Required = new(
     "EndToEndId.Required",
-    "End-to-end id is required."
+    "End-to-end id is required.",
+    ErrorType.Validation
   );
   
   public static readonly Error TooLong = new(
     "EndToEndId.TooLong",
-    "End-to-end id is too long."
+    "End-to-end id is too long.",
+    ErrorType.Validation
   );
 }

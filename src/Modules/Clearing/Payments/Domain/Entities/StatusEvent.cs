@@ -53,6 +53,10 @@ public sealed class StatusEvent : Entity<Guid>
             return Result.Failure<StatusEvent>(
                 StatusEventErrors.InvalidEventType);
 
+        if (occurredAt > DateTimeOffset.UtcNow.Add(AllowedClockSkew))
+            return Result.Failure<StatusEvent>(
+                StatusEventErrors.OccurredAtInFuture);
+
         if (details?.Length > MaxDetailsLength)
             return Result.Failure<StatusEvent>(
                 StatusEventErrors.DetailsTooLong);
@@ -70,22 +74,25 @@ public sealed class StatusEvent : Entity<Guid>
                 details));
     }
 }
-
 public static class StatusEventErrors
 {
     public static readonly Error PaymentIdRequired = new(
         "StatusEvent.PaymentIdRequired",
-        "Payment Id is required.");
+        "Payment Id is required.",
+        ErrorType.Validation);
 
     public static readonly Error InvalidEventType = new(
         "StatusEvent.InvalidEventType",
-        "Payment event type is invalid.");
+        "Payment event type is invalid.",
+        ErrorType.Validation);
 
     public static readonly Error OccurredAtInFuture = new(
         "StatusEvent.OccurredAtInFuture",
-        "Event timestamp cannot be in the future.");
+        "Event timestamp cannot be in the future.",
+        ErrorType.Validation);
 
     public static readonly Error DetailsTooLong = new(
         "StatusEvent.DetailsTooLong",
-        "Event details exceed the maximum allowed length.");
+        "Event details exceed the maximum allowed length.",
+        ErrorType.Validation);
 }

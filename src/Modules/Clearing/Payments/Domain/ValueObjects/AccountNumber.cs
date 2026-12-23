@@ -32,8 +32,10 @@ public static class PartyAccountNumberErrors
 {
     public static readonly Error Required = new(
         "AccountNumber.Required",
-        "Party account number is required.");
+        "Party account number is required.",
+        ErrorType.Validation);
     public static readonly Error TooLong = new(
         "AccountNumber.TooLong",
-        "Party account number is too long.");
+        "Party account number is too long.",
+        ErrorType.Validation);
 }

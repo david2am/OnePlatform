@@ -32,11 +32,13 @@ public static class MessageIdErrors
 {
     public static readonly Error Required = new(
     "MessageId.Required",
-    "Message Id id is required."
+    "Message Id id is required.",
+    ErrorType.Validation
   );
   
   public static readonly Error TooLong = new(
     "MessageId.TooLong",
-    "Message Id is too long."
+    "Message Id is too long.",
+    ErrorType.Validation
   );
 }

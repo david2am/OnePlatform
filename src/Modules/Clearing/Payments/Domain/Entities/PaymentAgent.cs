@@ -54,8 +54,12 @@ public sealed class PaymentAgent : Entity<PaymentAgentId>
 public static class PaymentAgentErrors
 {
   public static readonly Error InvalidInstitutionId = new(
-    "PaymentAgents.InvalidInstitutionId", "Institution id is required.");
+    "PaymentAgents.InvalidInstitutionId",
+    "Institution id is required.",
+    ErrorType.Validation);
 
   public static readonly Error InvalidRole = new(
-    "PaymentAgents.InvalidRole", "Role is required.");
+    "PaymentAgents.InvalidRole",
+    "Role is required.",
+    ErrorType.Validation);
 }
