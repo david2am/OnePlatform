@@ -23,5 +23,6 @@ public static class InstitutionIdErrors
 {
     public static readonly Error Required = new(
         "InstitutionId.Required",
-        "InstitutionId is required.");
+        "InstitutionId is required.",
+        ErrorType.Validation);
 }

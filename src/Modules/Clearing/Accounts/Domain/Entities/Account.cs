@@ -120,26 +120,35 @@ public sealed class Account : AggregateRoot<AccountId>
 public static class AccountErrors
 {
   public static readonly Error InstitutionRequired = new(
-    "Account.InstitutionRequired", "Institution is required.");
+    "Account.InstitutionRequired",
+    "Institution is required.",
+    ErrorType.Validation);
   
   public static readonly Error CurrencyRequired = new(
     "Account.CurrencyRequired",
-    "A currency should be provided.");
+    "A currency should be provided.",
+    ErrorType.Validation);
 
   public static readonly Error AccountClosed = new(
-    "Account.AccountClosed", "The account is closed.");
+    "Account.AccountClosed",
+    "The account is closed.",
+    ErrorType.Conflict);
 
   public static readonly Error BalanceNotZero = new(
     "Account.BalanceNotZero",
-    "An account can only be closed when its balance is zero.");
+    "An account can only be closed when its balance is zero.",
+    ErrorType.Conflict);
 
   public static readonly Error OpenedAtRequired = new(
     "Account.OpenedAtRequired",
-    "The opening date must be provided.");
+    "The opening date must be provided.",
+    ErrorType.Validation);
 
   public static Error InvalidTransition(
     AccountStatus current,
-    AccountStatus target) => new(
-        "Account.InvalidTransition",
-        $"Cannot transition an account from {current} to {target}.");
+    AccountStatus target
+  ) => new(
+      "Account.InvalidTransition",
+      $"Cannot transition an account from {current} to {target}.",
+      ErrorType.Conflict);
 }

@@ -1,11 +1,12 @@
-﻿
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UserSecretsId>03208567-7225-4092-bc35-647c53f4f3e1</UserSecretsId>
+    <!-- Folders that are NOT part of this project: ignore all their files -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);tests/**;src/Modules/Clearing/**;onePlatform.ServiceDefaults/**;onePlatform.AppHost/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
@@ -20,25 +21,6 @@
   <ItemGroup>
     <ProjectReference Include="src\Modules\Clearing\OnePlatform.Clearing.csproj" />
     <ProjectReference Include="onePlatform.ServiceDefaults\onePlatform.ServiceDefaults.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Compile Remove="src\Modules\Clearing\**\*.cs" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Compile Remove="tests/**" />
-    <EmbeddedResource Remove="tests/**" />
-    <None Remove="tests/**" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <!-- Keep Aspire projects outside the API project -->
-    <Compile Remove="onePlatform.AppHost/**/*.cs" />
-    <Compile Remove="onePlatform.ServiceDefaults/**/*.cs" />
-
-    <Content Remove="onePlatform.AppHost/**" />
-    <None Remove="onePlatform.AppHost/**" />
   </ItemGroup>
 
 </Project>

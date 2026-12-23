@@ -27,8 +27,12 @@ public sealed record Name
 public static class NameErrors
 {
     public static readonly Error Required = new(
-        "Name.Required", "Name is required.");
+        "Name.Required",
+        "Name is required.",
+        ErrorType.Validation);
 
     public static readonly Error TooLong = new(
-        "Name.TooLong", $"Name cannot exceed {Name.MaxLength} characters.");
+        "Name.TooLong",
+        $"Name cannot exceed {Name.MaxLength} characters.",
+        ErrorType.Validation);
 }

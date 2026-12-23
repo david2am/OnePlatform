@@ -465,117 +465,144 @@ public sealed class Payment : AggregateRoot<PaymentId>
 
 public static class PaymentErrors
 {
-  // Required arguments.
-  public static readonly Error MessageIdRequired = new(
-    "Payment.MessageIdRequired",
-    "Message Id is required.");
+    // Required arguments.
+    public static readonly Error MessageIdRequired = new(
+        "Payment.MessageIdRequired",
+        "Message Id is required.",
+        ErrorType.Validation);
 
-  public static readonly Error EndToEndIdRequired = new(
-    "Payment.EndToEndIdRequired",
-    "End-to-End ID is required.");
+    public static readonly Error EndToEndIdRequired = new(
+        "Payment.EndToEndIdRequired",
+        "End-to-End ID is required.",
+        ErrorType.Validation);
 
-  public static readonly Error AmountRequired = new(
-    "Payment.AmountRequired",
-    "Amount is required.");
+    public static readonly Error AmountRequired = new(
+        "Payment.AmountRequired",
+        "Amount is required.",
+        ErrorType.Validation);
 
-  public static readonly Error SenderInstitutionRequired = new(
-    "Payment.SenderInstitutionRequired",
-    "Sender institution ID is required.");
+    public static readonly Error SenderInstitutionRequired = new(
+        "Payment.SenderInstitutionRequired",
+        "Sender institution ID is required.",
+        ErrorType.Validation);
 
-  public static readonly Error PartyRequired = new(
-    "Payment.PartyRequired",
-    "Party is required.");
+    public static readonly Error PartyRequired = new(
+        "Payment.PartyRequired",
+        "Party is required.",
+        ErrorType.Validation);
 
-  // Parties.
-  public static readonly Error SameInstitution = new(
-    "Payment.SameInstitution",
-    "Debtor and creditor cannot belong to the same institution.");
+    // Parties.
+    public static readonly Error SameInstitution = new(
+        "Payment.SameInstitution",
+        "Debtor and creditor cannot belong to the same institution.",
+        ErrorType.Validation);
 
-  // Payment agents.
-  public static readonly Error PaymentAgentRequired = new(
-    "Payment.PaymentAgentRequired",
-    "Payment agents are required.");
+    // Payment agents.
+    public static readonly Error PaymentAgentRequired = new(
+        "Payment.PaymentAgentRequired",
+        "Payment agents are required.",
+        ErrorType.Validation);
 
-  public static readonly Error PaymentAgentCount = new(
-    "Payment.PaymentAgentCount",
-    "We need at least 2 agents.");
+    public static readonly Error PaymentAgentCount = new(
+        "Payment.PaymentAgentCount",
+        "We need at least 2 agents.",
+        ErrorType.Validation);
 
-  public static readonly Error InvalidPaymentAgent = new(
-    "Payment.InvalidPaymentAgent",
-    "An agent cannot be null.");
+    public static readonly Error InvalidPaymentAgent = new(
+        "Payment.InvalidPaymentAgent",
+        "An agent cannot be null.",
+        ErrorType.Validation);
 
-  public static readonly Error InvalidPaymentAgentRole = new(
-    "Payment.InvalidPaymentAgentRole",
-    "An agent has an invalid role.");
+    public static readonly Error InvalidPaymentAgentRole = new(
+        "Payment.InvalidPaymentAgentRole",
+        "An agent has an invalid role.",
+        ErrorType.Validation);
 
-  public static readonly Error InvalidDebtorAgentCount = new(
-    "Payment.InvalidDebtorAgentCount",
-    "A payment must have exactly one debtor agent.");
+    public static readonly Error InvalidDebtorAgentCount = new(
+        "Payment.InvalidDebtorAgentCount",
+        "A payment must have exactly one debtor agent.",
+        ErrorType.Validation);
 
-  public static readonly Error InvalidCreditorAgentCount = new(
-    "Payment.InvalidCreditorAgentCount",
-    "A payment must have exactly one creditor agent.");
+    public static readonly Error InvalidCreditorAgentCount = new(
+        "Payment.InvalidCreditorAgentCount",
+        "A payment must have exactly one creditor agent.",
+        ErrorType.Validation);
 
-  public static readonly Error DebtorAgentMismatch = new(
-    "Payment.DebtorAgentMismatch",
-    "The debtor agent must match the debtor institution.");
+    public static readonly Error DebtorAgentMismatch = new(
+        "Payment.DebtorAgentMismatch",
+        "The debtor agent must match the debtor institution.",
+        ErrorType.Validation);
 
-  public static readonly Error CreditorAgentMismatch = new(
-    "Payment.CreditorAgentMismatch",
-    "The creditor agent must match the creditor institution.");
+    public static readonly Error CreditorAgentMismatch = new(
+        "Payment.CreditorAgentMismatch",
+        "The creditor agent must match the creditor institution.",
+        ErrorType.Validation);
 
-  public static readonly Error DuplicatePaymentAgents = new(
-    "Payment.DuplicatePaymentAgents",
-    "An institution cannot participate more than once with the same role.");
+    public static readonly Error DuplicatePaymentAgents = new(
+        "Payment.DuplicatePaymentAgents",
+        "An institution cannot participate more than once with the same role.",
+        ErrorType.Validation);
 
-  public static readonly Error SenderInstitutionNotParticipant = new(
-    "Payment.SenderInstitutionNotParticipant",
-    "The sender institution must be a payment participant.");
+    public static readonly Error SenderInstitutionNotParticipant = new(
+        "Payment.SenderInstitutionNotParticipant",
+        "The sender institution must be a payment participant.",
+        ErrorType.Validation);
 
-  // Initiation time.
-  public static readonly Error PaymentExpired = new(
-    "Payment.PaymentExpired",
-    "The payment initiation timestamp exceeds the maximum allowed age.");
+    // Initiation time.
+    public static readonly Error PaymentExpired = new(
+        "Payment.PaymentExpired",
+        "The payment initiation timestamp exceeds the maximum allowed age.",
+        ErrorType.Validation);
 
-  public static readonly Error InvalidInitiationTime = new(
-    "Payment.InvalidInitiationTime",
-    "The payment initiation timestamp is too far in the future.");
+    public static readonly Error InvalidInitiationTime = new(
+        "Payment.InvalidInitiationTime",
+        "The payment initiation timestamp is too far in the future.",
+        ErrorType.Validation);
 
-  // Validation lifecycle.
-  public static readonly Error InvalidCheckType = new(
-    "Payment.InvalidCheckType",
-    "Validation check type is not valid.");
+    // Validation lifecycle.
+    public static readonly Error InvalidCheckType = new(
+        "Payment.InvalidCheckType",
+        "Validation check type is not valid.",
+        ErrorType.Validation);
 
-  public static readonly Error CheckNotRequired = new(
-    "Payment.CheckNotRequired",
-    "This validation check is not part of the required checks.");
+    public static readonly Error CheckNotRequired = new(
+        "Payment.CheckNotRequired",
+        "This validation check is not part of the required checks.",
+        ErrorType.Validation);
 
-  public static readonly Error InvalidOutcome = new(
-    "Payment.InvalidOutcome",
-    "Validation outcome is not valid.");
+    public static readonly Error InvalidOutcome = new(
+        "Payment.InvalidOutcome",
+        "Validation outcome is not valid.",
+        ErrorType.Validation);
 
-  public static readonly Error NotPending = new(
-    "Payment.NotPending",
-    "The payment is not pending.");
+    public static readonly Error NotPending = new(
+        "Payment.NotPending",
+        "The payment is not pending.",
+        ErrorType.Conflict);
 
-  public static readonly Error CheckAlreadyRecorded = new(
-    "Payment.CheckAlreadyRecorded",
-    "This validation check was already recorded.");
+    public static readonly Error CheckAlreadyRecorded = new(
+        "Payment.CheckAlreadyRecorded",
+        "This validation check was already recorded.",
+        ErrorType.Conflict);
 
-  public static readonly Error ValidationIncomplete = new(
-    "Payment.ValidationIncomplete",
-    "All validation checks must be recorded first.");
+    public static readonly Error ValidationIncomplete = new(
+        "Payment.ValidationIncomplete",
+        "All validation checks must be recorded first.",
+        ErrorType.Conflict);
 
-  public static readonly Error TimestampBeforeReceived = new(
-    "Payment.TimestampBeforeReceived",
-    "A validation check cannot be recorded before the payment was received.");
+    public static readonly Error TimestampBeforeReceived = new(
+        "Payment.TimestampBeforeReceived",
+        "A validation check cannot be recorded before the payment was received.",
+        ErrorType.Validation);
 
-  public static readonly Error CompletionBeforeChecks = new(
-    "Payment.CompletionBeforeChecks",
-    "Validation cannot be completed before its last recorded check.");
+    public static readonly Error CompletionBeforeChecks = new(
+        "Payment.CompletionBeforeChecks",
+        "Validation cannot be completed before its last recorded check.",
+        ErrorType.Validation);
 
-  // State transitions.
-  public static readonly Error InvalidTransition = new(
-    "Payment.InvalidTransition",
-    "This status change is not allowed.");
+    // State transitions.
+    public static readonly Error InvalidTransition = new(
+        "Payment.InvalidTransition",
+        "This status change is not allowed.",
+        ErrorType.Conflict);
 }

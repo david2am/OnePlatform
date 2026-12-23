@@ -45,6 +45,7 @@ public static class MoneyErrors
 {
   public static readonly Error CurrencyRequired = new(
     "MoneyErrors.CurrencyRequired",
-    "Currency type is required."
+    "Currency type is required.",
+    ErrorType.Validation
   );
 }

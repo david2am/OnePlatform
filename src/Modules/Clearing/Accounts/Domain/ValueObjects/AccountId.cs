@@ -23,5 +23,6 @@ public static class AccountIdErrors
 {
     public static readonly Error Required = new(
         "AccountId.Required",
-        "AccountId is required.");
+        "AccountId is required.",
+        ErrorType.Validation);
 }

@@ -51,13 +51,16 @@ public static class TimestampErrors
 {
   public static Error Required(string fieldName) => new(
     "Iso20022.DateTime.Required",
-    $"The field '{fieldName}' is required.");
+    $"The field '{fieldName}' is required.",
+    ErrorType.Validation);
 
   public static Error InvalidFormat(string fieldName) => new(
     "Iso20022.DateTime.InvalidFormat",
-    $"The field '{fieldName}' is not a valid ISO 8601 date-time.");
+    $"The field '{fieldName}' is not a valid ISO 8601 date-time.",
+    ErrorType.Validation);
 
   public static Error OffsetMissing(string fieldName) => new(
     "Iso20022.DateTime.OffsetMissing",
-    $"The field '{fieldName}' must include a timezone ('Z' or '+hh:mm').");
+    $"The field '{fieldName}' must include a timezone ('Z' or '+hh:mm').",
+    ErrorType.Validation);
 }

@@ -193,21 +193,3 @@ public sealed record ReceivePaymentRequest(
         return Result.Success(command);
     }
 }
-
-public static class PaymentRequestErrors
-{
-    public static readonly Error PaymentAgentRequired = new(
-        "PaymentRequest.PaymentAgentRequired",
-        "PaymentAgents are required."
-    );
-
-    public static readonly Error InvalidPaymentAgent = new(
-        "PaymentRequest.InvalidPaymentAgent",
-        "A agent cannot be null."
-    );
-
-    public static readonly Error InvalidPaymentAgentRole = new(
-        "PaymentRequest.InvalidPaymentAgentRole",
-        "The agent role is invalid."
-    );
-}

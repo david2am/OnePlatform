@@ -87,12 +87,17 @@ public sealed class Institution : AggregateRoot<InstitutionId>
 public static class InstitutionErrors
 {
   public static readonly Error NameRequired = new(
-    "Institution.NameRequired", "Name is required.");
+    "Institution.NameRequired",
+    "Name is required.",
+    ErrorType.Validation);
   
   public static readonly Error RoutingNumberRequired = new(
-    "Institution.RoutingNumberRequired", "Routing Number is required.");
+    "Institution.RoutingNumberRequired",
+    "Routing Number is required.",
+    ErrorType.Validation);
 
   public static readonly Error AlreadyMember = new(
     "Institution.AlreadyMember",
-    "Institution is already a member.");
+    "Institution is already a member.",
+    ErrorType.Conflict);
 }

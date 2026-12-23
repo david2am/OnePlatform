@@ -30,7 +30,8 @@ public static class InstitutionApplicationErrors
 
     public static readonly Error DependencyUnavailable = new(
         "Institution.DependencyUnavailable",
-        "A required dependency is temporarily unavailable. Please try again later."
+        "A required dependency is temporarily unavailable. Please try again later.",
+        ErrorType.DependencyUnavailable
     );
 
     public static readonly Error UnexpectedError =

@@ -54,11 +54,17 @@ public sealed record PaymentParty
 public static class PartyDetailsErrors
 {
   public static readonly Error AccountRequired = new(
-    "PaymentParty.AccountRequired", "Member account is required.");
+    "PaymentParty.AccountRequired",
+    "Member account is required.",
+    ErrorType.Validation);
 
   public static readonly Error NameRequired = new(
-    "PaymentParty.NameRequired", "Member name is required.");
+    "PaymentParty.NameRequired",
+    "Member name is required.",
+    ErrorType.Validation);
 
   public static readonly Error InstitutionIDRequired = new(
-    "PaymentParty.InstitutionIDRequired", "InstitutionId is required.");
+    "PaymentParty.InstitutionIDRequired",
+    "InstitutionId is required.",
+    ErrorType.Validation);
 }

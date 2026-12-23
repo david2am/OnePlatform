@@ -52,6 +52,10 @@ public sealed class ValidationResult : Entity<Guid>
       return Result.Failure<ValidationResult>(
         ValidationResultErrors.InvalidOutcome);
 
+    if (checkedAt > DateTimeOffset.UtcNow.Add(AllowedClockSkew))
+      return Result.Failure<ValidationResult>(
+          ValidationResultErrors.OccurredAtInFuture);
+
     return Result.Success<ValidationResult>(
       new(
         Guid.CreateVersion7(),
@@ -65,17 +69,23 @@ public sealed class ValidationResult : Entity<Guid>
 
 public static class ValidationResultErrors
 {
-  public static readonly Error PaymentIdRequired = new(
-    "ValidationResult.PaymentIdRequired",
-    "Payment Id is required."
-  );
-  public static readonly Error InvalidCheckType = new(
-    "ValidationResult.InvalidCheckType",
-    "Validation check type is invalid."
-  );
+    public static readonly Error PaymentIdRequired = new(
+        "ValidationResult.PaymentIdRequired",
+        "Payment Id is required.",
+        ErrorType.Validation);
 
-  public static readonly Error InvalidOutcome = new(
-    "ValidationResult.InvalidOutcome",
-    "Validation outcome is invalid."
-  );
+    public static readonly Error InvalidCheckType = new(
+        "ValidationResult.InvalidCheckType",
+        "Validation check type is invalid.",
+        ErrorType.Validation);
+
+    public static readonly Error InvalidOutcome = new(
+        "ValidationResult.InvalidOutcome",
+        "Validation outcome is invalid.",
+        ErrorType.Validation);
+
+    public static readonly Error OccurredAtInFuture = new(
+        "ValidationResult.OccurredAtInFuture",
+        "Event timestamp cannot be in the future.",
+        ErrorType.Validation);
 }

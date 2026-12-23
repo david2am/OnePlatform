@@ -46,9 +46,12 @@ public sealed record RoutingNumber
 public static class RoutingNumberErrors
 {
     public static readonly Error Required = new(
-    "RoutingNumber.Required",
-    "Routing number is required");
+        "RoutingNumber.Required",
+        "Routing number is required.",
+        ErrorType.Validation);
+
     public static readonly Error Invalid = new(
-    "RoutingNumber.Invalid",
-    "Routing number must be 9 digits and pass the ABA checksum.");
+        "RoutingNumber.Invalid",
+        "Routing number must be 9 digits and pass the ABA checksum.",
+        ErrorType.Validation);
 }
